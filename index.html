@@ -193,7 +193,11 @@ const LEVELS=[
     {id:"1b",nr:"1-2",name:"Termwerte",gen:g1b},
     {id:"1c",nr:"1-3",name:"Zusammenfassen",gen:g1c},
     {id:"1d",nr:"1-4",name:"Produkte vereinfachen",gen:g1d}]},
-  {nr:2,name:"Klammern auflösen"},
+  {nr:2,name:"Klammern auflösen",spiele:[
+    {id:"2a",nr:"2-1",name:"Ausmultiplizieren",gen:g2a},
+    {id:"2b",nr:"2-2",name:"Minus vor der Klammer",gen:g2b},
+    {id:"2c",nr:"2-3",name:"Ausklammern",gen:g2c},
+    {id:"2d",nr:"2-4",name:"Summe mal Summe",gen:g2d,lh:"Für LH 1 und LH 2"}]},
   {nr:3,name:"Gleichungen lösen mit der Waage"},
   {nr:4,name:"Gleichungen mit Klammern"},
   {nr:5,name:"Sachaufgaben mit Gleichungen"}];
@@ -205,8 +209,8 @@ try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}cat
 S.bonus=S.bonus||{};S.mcredit=S.mcredit||{};S.topf=S.topf||0;S.muenzen=S.muenzen||0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 const stars=id=>S.stars[id]||0;
-function offen(sp){if(S.lehrer)return true;const i=ALLE.findIndex(t=>t.id===sp.id);return ALLE.slice(0,i).filter(t=>!t.nurLH1).every(t=>stars(t.id)>=1);} /* offen erst, wenn ALLE Spiele davor einen Stern haben */
-const bossOffen=()=>ALLE_LEVEL_DA&&(S.lehrer||ALLE.filter(t=>!t.nurLH1).every(t=>stars(t.id)>=1));
+function offen(sp){if(S.lehrer)return true;const i=ALLE.findIndex(t=>t.id===sp.id);return ALLE.slice(0,i).filter(t=>!t.nurLH1&&!t.lh).every(t=>stars(t.id)>=1);} /* offen erst, wenn ALLE Spiele davor einen Stern haben */
+const bossOffen=()=>ALLE_LEVEL_DA&&(S.lehrer||ALLE.filter(t=>!t.nurLH1&&!t.lh).every(t=>stars(t.id)>=1));
 const summe=()=>Object.values(S.stars).reduce((a,b)=>a+b,0);
 
 /* ================= Hilfen ================= */
@@ -242,12 +246,14 @@ function tPruef(ein,soll,modus){const a=tNorm(ein),b=tNorm(soll);if(!a)return fa
   const P=[{x:1.7,y:-2.3,a:3.1,b:.6},{x:-.9,y:1.4,a:-1.2,b:2.7},{x:2.6,y:.35,a:.8,b:-1.9}];
   for(const v of P){const p=tWert(a,v),q=tWert(b,v);if(!isFinite(p)||Math.abs(p-q)>1e-6)return false;}
   if(modus==="gleich")return true;
+  if(modus==="fak")return a.includes("(")&&tGlieder(a.replace(/^-/,"")).length===1;
+  if(modus==="aus")return !a.includes("(")&&tGlieder(a).length<=tGlieder(b).length;
   if(tGlieder(a).length>tGlieder(b).length)return false;
   if(modus==="einfach")return tGlieder(a.replace(/^-/,"")).every(g=>{const o=g.replace(/\^2/g,"");if((o.match(/\d+(\.\d+)?/g)||[]).length>1)return false;return ["x","y","a","b"].every(z=>(o.split(z).length-1)<=1);});
   return true;}
 /* Term-Aufgabe: soll = Rechenschreibweise, zeig = schöne Lösung */
-function termA(q,svg,soll,zeig,ex,modus,label){return{q,svg,form:`<span class="mform">${label||"Term:"} <input class="fx tf" style="width:11em" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Term"></span><div class="mhilf">Für den Malpunkt kannst du * tippen.${modus==="einfach"?" Schreibe so kurz wie möglich.":modus==="zf"?" Fasse so weit wie möglich zusammen.":""}</div>`,
-  check:v=>[tPruef(v[0],soll,modus||"gleich")],loes:zeig,ex,kat:zeig,tipp:(v)=>modus&&modus!=="gleich"&&tPruef(v[0],soll,"gleich")?"Der Term stimmt, ist aber noch nicht so kurz wie möglich.":""};}
+function termA(q,svg,soll,zeig,ex,modus,label){return{q,svg,form:`<span class="mform">${label||"Term:"} <input class="fx tf" style="width:11em" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Term"></span><div class="mhilf">Für den Malpunkt kannst du * tippen.${modus==="einfach"?" Schreibe so kurz wie möglich.":modus==="zf"?" Fasse so weit wie möglich zusammen.":modus==="aus"?" Schreibe ohne Klammern und so kurz wie möglich.":modus==="fak"?" Schreibe mit Klammer.":""}</div>`,
+  check:v=>[tPruef(v[0],soll,modus||"gleich")],loes:zeig,ex,kat:zeig,tipp:(v)=>modus&&modus!=="gleich"&&tPruef(v[0],soll,"gleich")?(modus==="fak"?"Der Term stimmt, aber du sollst ausklammern.":modus==="aus"&&tNorm(v[0]).includes("(")?"Der Term stimmt, aber die Klammer ist noch nicht aufgelöst.":"Der Term stimmt, ist aber noch nicht so kurz wie möglich."):""};}
 document.addEventListener("input",e=>{const i=e.target;if(i&&i.classList&&i.classList.contains("tf")&&i.value.includes("*")){const p=i.selectionStart;i.value=i.value.replace(/\*/g,"·");try{i.setSelectionRange(p,p);}catch(x){}}});
 const VIEL={2:"Doppelte",3:"Dreifache",4:"Vierfache",5:"Fünffache",6:"Sechsfache",7:"Siebenfache",8:"Achtfache",9:"Neunfache",10:"Zehnfache"};
 function kach(nx,nz,ny){ny=ny||0;let s="",x=4;const W=8+(nx+ny)*24+(nz?nz*22+12:0)+((nx&&ny)?10:0);
@@ -366,6 +372,97 @@ function g1d(lv,i){const t=typ(i,3);
 
 const CSS2=document.createElement("style");CSS2.textContent=".tab{border-collapse:collapse;margin:8px 0;background:#fff;color:#000}.tab th,.tab td{border:1px solid #000;padding:4px 10px;text-align:center}.tab th{background:#eee}.fin2 input{text-align:center}";document.head.appendChild(CSS2);
 
+/* ================= Aufgaben: Klammern auflösen (Level 2) ================= */
+/* Sterne-Regel wie Level 1. 2-4 (Summe mal Summe) ist nur für LH 1 und LH 2: Runde 1 und 2 auf ★★-Niveau, Runde 3 ★★★. */
+function pp(parts){let s="";for(const [c,v] of parts){if(!c)continue;const ab=Math.abs(c),body=(v&&ab===1?"":dez(ab))+v;s+=s===""?(c<0?"−":"")+body:(c<0?" − ":" + ")+body;}return s||"0";}
+const vz=n=>n<0?"−":"+";
+const ggT=(a,b)=>b?ggT(b,a%b):Math.abs(a);
+/* 2-1 Ausmultiplizieren – Typen: ausmultiplizieren · richtigen Term wählen · Sachsituation */
+function g2a(lv,i){const t=typ(i,3);
+  if(t===0){
+    if(lv===0){const a=rnd(2,9),b=rnd(1,9),s=pick([1,-1]),L=pp([[a,"x"],[s*a*b,""]]);return termA(`Multipliziere aus: <b>${a}(x ${vz(s)} ${b})</b>`,"",L,L,`${a} · x ${vz(s)} ${a} · ${b} = ${L}`,"aus");}
+    if(lv===1){if(rnd(0,1)){const a=rnd(2,6),c=rnd(2,5),b=rnd(1,9),s=pick([1,-1]),L=pp([[a*c,"x"],[s*a*b,""]]);return termA(`Multipliziere aus: <b>${a}(${c}x ${vz(s)} ${b})</b>`,"",L,L,`${a} · ${c}x ${vz(s)} ${a} · ${b} = ${L}`,"aus");}
+      const b=rnd(2,9),s=pick([1,-1]),L=pp([[1,"x²"],[s*b,"x"]]);return termA(`Multipliziere aus: <b>x(x ${vz(s)} ${b})</b>`,"",L,L,`x · x ${vz(s)} x · ${b} = ${L}`,"aus");}
+    if(rnd(0,1)){const k=rnd(2,4),c=rnd(2,4),d=rnd(2,5),s=pick([1,-1]),L=pp([[k*c,"x²"],[s*k*d,"xy"]]);return termA(`Multipliziere aus: <b>${k}x(${c}x ${vz(s)} ${d}y)</b>`,"",L,L,`${k}x · ${c}x ${vz(s)} ${k}x · ${d}y = ${L}`,"aus");}
+    let a,b,c,d;do{a=rnd(2,5);b=rnd(1,6);c=rnd(2,5);d=rnd(1,6);}while(a*b===c*d);const L=pp([[a+c,"x"],[a*b-c*d,""]]);
+    return termA(`Multipliziere aus und fasse zusammen: <b>${a}(x + ${b}) + ${c}(x − ${d})</b>`,"",L,L,`${a}x + ${a*b} + ${c}x − ${c*d} = ${L}`,"aus");}
+  if(t===1){
+    if(lv===0){const a=rnd(2,9);let b=rnd(2,9);while(b===a)b=rnd(2,9);return mc(`Welcher Term ist gleich <b>${a}(x + ${b})</b>?`,"",`${a}x + ${a*b}`,[`${a}x + ${b}`,`x + ${a*b}`,`${a}x + ${a+b}`],`Jedes Glied wird mit ${a} multipliziert: ${a} · x + ${a} · ${b} = ${a}x + ${a*b}.`);}
+    if(lv===1){const a=rnd(2,5),c=rnd(2,4),b=rnd(2,9);return mc(`Welcher Term ist gleich <b>${a}(${c}x − ${b})</b>?`,"",`${a*c}x − ${a*b}`,[`${a*c}x − ${b}`,`${c}x − ${a*b}`,`${a*c}x + ${a*b}`,`${a+c}x − ${a*b}`],`${a} · ${c}x − ${a} · ${b} = ${a*c}x − ${a*b}. Das Minuszeichen bleibt.`);}
+    const k=rnd(2,4),c=rnd(2,4),d=rnd(2,5);return mc(`Welcher Term ist gleich <b>${k}x(${c}x + ${d}y)</b>?`,"",`${k*c}x² + ${k*d}xy`,[`${k*c}x + ${k*d}xy`,`${k*c}x² + ${d}y`,`${k+c}x² + ${k*d}xy`,`${k*c}x² + ${k*d}y`],`${k}x · ${c}x = ${k*c}x² und ${k}x · ${d}y = ${k*d}xy.`);}
+  if(lv===0){const n=rnd(3,6),b=rnd(2,5),was=pick([["ein Kinoticket","eine Tüte Popcorn"],["eine Pizza","ein Getränk"],["eine Eintrittskarte","ein Eis"]]),L=pp([[n,"x"],[n*b,""]]);
+    return termA(`${n} Freunde kaufen je ${was[0]} für x € und ${was[1]} für ${b} €.<br>Gib den Gesamtpreis in € <b>ohne Klammer</b> an.`,"",L,L,`${n}(x + ${b}) = ${n} · x + ${n} · ${b} = ${L}`,"aus");}
+  if(lv===1){const a=rnd(2,6),c=rnd(2,4),b=rnd(1,7),L=pp([[a*c,"x"],[a*b,""]]);
+    return termA(`Stelle einen Term für den Flächeninhalt des Rechtecks auf und schreibe ihn <b>ohne Klammer</b>.`,rechteck(`${c}x + ${b}`,`${a}`),L,L,`A = ${a}(${c}x + ${b}) = ${a} · ${c}x + ${a} · ${b} = ${L}`,"aus","A =");}
+  if(rnd(0,1)){const a=rnd(4,9),z=pick([98,99,102,103,198,203]),r=z<100?100:z<200?(z>150?200:100):200,d=z-r;
+    return num(`Rechne geschickt im Kopf wie der Fuchs: <b>${a} · ${z}</b>`,a*z,"",`${a} · (${r} ${vz(d)} ${Math.abs(d)}) = ${a*r} ${vz(d)} ${a*Math.abs(d)} = ${a*z}`);}
+  const n=rnd(3,7),p=pick([20,30,50]);return num(`${n} Karten für den Freizeitpark kosten je ${p-1},90 €. Rechne geschickt im Kopf: Wie viel kosten sie zusammen?`,rund(n*(p-0.1)),"€",`${n} · (${p} − 0,10) = ${n*p} − ${dez(n*0.1)} = ${dez(rund(n*(p-0.1)))} (€)`);}
+
+/* 2-2 Minus vor der Klammer – Typen: auflösen und zusammenfassen · richtigen Term wählen · Sachsituation */
+function g2b(lv,i){const t=typ(i,3);
+  if(t===0){
+    if(lv===0){if(rnd(0,1)){const b=rnd(2,5),a=b+rnd(1,5),c=rnd(1,9),L=pp([[a-b,"x"],[-c,""]]);return termA(`Löse die Klammer auf und fasse zusammen: <b>${a}x − (${b}x + ${c})</b>`,"",L,L,`${a}x − ${b}x − ${c} = ${L}`,"aus");}
+      const c=rnd(1,8),n=c+rnd(2,9),L=`${n-c} − x`;return termA(`Löse die Klammer auf und fasse zusammen: <b>${n} − (x + ${c})</b>`,"",L,L,`${n} − x − ${c} = ${L}`,"aus");}
+    if(lv===1){if(rnd(0,1)){const a=rnd(2,7),b=rnd(2,5),c=rnd(1,9),L=pp([[a+b,"x"],[-c,""]]);return termA(`Löse die Klammer auf und fasse zusammen: <b>${a}x − (${c} − ${b}x)</b>`,"",L,L,`${a}x − ${c} + ${b}x = ${L}`,"aus");}
+      let a,b,c,d,e;do{a=rnd(3,7);b=rnd(2,4);c=rnd(1,8);d=rnd(2,4);e=rnd(1,6);}while(a+b-d===0);const L=pp([[a+b-d,"x"],[-c-e,""]]);
+      return termA(`Löse die Klammern auf und fasse zusammen: <b>${a}x + (${b}x − ${c}) − (${d}x + ${e})</b>`,"",L,L,`${a}x + ${b}x − ${c} − ${d}x − ${e} = ${L}`,"aus");}
+    if(rnd(0,1)){let a,k;do{a=rnd(3,8);k=rnd(2,4);}while(a===k);const c=rnd(1,6),L=pp([[a-k,"x"],[k*c,""]]);return termA(`Löse die Klammer auf und fasse zusammen: <b>${a}x − ${k}(x − ${c})</b>`,"",L,L,`${a}x − ${k}x + ${k*c} = ${L}`,"aus");}
+    let k,b,c,d;do{k=rnd(2,4);b=rnd(2,4);c=rnd(1,5);d=rnd(1,9);}while(k*c===d);const L=pp([[-k*b+1,"x"],[k*c-d,""]]);
+    return termA(`Löse die Klammern auf und fasse zusammen: <b>−${k}(${b}x − ${c}) − (${d} − x)</b>`,"",L,L,`−${k*b}x + ${k*c} − ${d} + x = ${L}`,"aus");}
+  if(t===1){
+    if(lv===0){const b=rnd(2,9);return mc(`Welcher Term ist gleich <b>−(x + ${b})</b>?`,"",`−x − ${b}`,[`−x + ${b}`,`x − ${b}`,`x + ${b}`],`Minus vor der Klammer: Jedes Vorzeichen wechselt. Aus x wird −x, aus + ${b} wird − ${b}.`);}
+    if(lv===1){const b=rnd(2,6),n=b+rnd(3,9);return mc(`Welcher Term ist gleich <b>${n} − (x − ${b})</b>?`,"",`${n+b} − x`,[`${n-b} − x`,`${n-b} + x`,`${n+b} + x`],`${n} − x + ${b} = ${n+b} − x. Aus − ${b} wird + ${b}.`);}
+    const k=rnd(2,5);let b=rnd(2,7);while(b===k||k*b===b)b=rnd(2,7);return mc(`Welcher Term ist gleich <b>−${k}(x − ${b})</b>?`,"",`−${k}x + ${k*b}`,[`−${k}x − ${k*b}`,`−${k}x + ${b}`,`${k}x − ${k*b}`,`−${k}x − ${b}`],`(−${k}) · x = −${k}x und (−${k}) · (−${b}) = +${k*b}. Minus mal Minus ergibt Plus.`);}
+  if(lv===0){const c=rnd(2,8),n=pick([20,25,30,40,50]),L=`${n-c} − x`;
+    return termA(`Auf deiner Prepaid-Karte sind ${n} €. Du kaufst ein Spiel für x € und ein Extra für ${c} €.<br>Gib den Rest in € <b>ohne Klammer</b> und zusammengefasst an.`,"",L,L,`${n} − (x + ${c}) = ${n} − x − ${c} = ${L}`,"aus");}
+  if(lv===1){const n=pick([40,50,60,80]),k=rnd(2,3),c=rnd(2,8),L=`${n-c} − ${k+1}x`;
+    return termA(`Team Fuchs hat ${n} Punkte. In Runde 1 gibt es x Punkte Abzug, in Runde 2 gibt es ${k}x + ${c} Punkte Abzug.<br>Gib den Punktestand <b>ohne Klammer</b> und zusammengefasst an.`,"",L,L,`${n} − x − (${k}x + ${c}) = ${n} − x − ${k}x − ${c} = ${L}`,"aus");}
+  const k=rnd(2,3),c=pick([5,10]),x=pick([10,12,15,18,20]),v=100+c-(k+1)*x;
+  return num(`Morgens zeigt der Akku 100 %. Am Vormittag verbraucht das Handy x %, am Nachmittag ${k}x − ${c} Prozent.<br>Wie viel Prozent bleiben für <b>x = ${x}</b>?`,v,"%",`100 − x − (${k}x − ${c}) = 100 − x − ${k}x + ${c} = ${100+c} − ${k+1}x. Für x = ${x}: ${100+c} − ${(k+1)*x} = ${v} (%)`);}
+
+/* 2-3 Ausklammern – Typen: ausklammern · passende Klammer wählen · Sachsituation */
+function g2c(lv,i){const t=typ(i,3);
+  if(t===0){
+    if(lv===0){const a=rnd(2,9),b=rnd(1,9),s=pick([1,-1]),L=`x ${vz(s)} ${b}`;return termA(`Was steht in der Klammer?<br><b>${a}x ${vz(s)} ${a*b} = ${a}( ? )</b>`,"",L,L,`${a}x : ${a} = x und ${a*b} : ${a} = ${b}. Also ${a}(${L}).`,"aus","Klammer:");}
+    if(lv===1){if(rnd(0,2)){let g,c,d;do{g=rnd(2,7);c=rnd(2,5);d=rnd(1,7);}while(ggT(c,d)!==1);const s=pick([1,-1]),v=pick(["","y"]),L=`${g}(${c}x ${vz(s)} ${d}${v})`;
+        return termA(`Klammere aus: <b>${g*c}x ${vz(s)} ${g*d}${v}</b>`,"",L,L,`Gemeinsamer Faktor ${g}: ${g*c}x : ${g} = ${c}x und ${g*d}${v} : ${g} = ${d}${v}.`,"fak");}
+      const b=rnd(2,9),s=pick([1,-1]),L=`x(x ${vz(s)} ${b})`;return termA(`Klammere aus: <b>x² ${vz(s)} ${b}x</b>`,"",L,L,`Gemeinsamer Faktor x: x² : x = x und ${b}x : x = ${b}.`,"fak");}
+    if(rnd(0,1)){let g,c,d;do{g=rnd(2,6);c=rnd(2,4);d=rnd(1,5);}while(ggT(c,d)!==1);const s=pick([1,-1]),L=`${g}x(${c}x ${vz(s)} ${d})`;
+      return termA(`Klammere so viel wie möglich aus: <b>${g*c}x² ${vz(s)} ${g*d}x</b>`,"",L,L,`Gemeinsamer Faktor ${g}x: ${g*c}x² : ${g}x = ${c}x und ${g*d}x : ${g}x = ${d}.`,"fak");}
+    const g=rnd(2,6),b=rnd(1,7),L=`−${g}(x + ${b})`;return termA(`Klammere den negativen Faktor <b>−${g}</b> aus: <b>−${g}x − ${g*b}</b>`,"",L,L,`(−${g}x) : (−${g}) = x und (−${g*b}) : (−${g}) = ${b}.`,"fak");}
+  if(t===1){
+    if(lv===0){const a=rnd(2,7);let b=rnd(2,7);while(b===a)b=rnd(2,7);return mc(`Welche Klammer passt zu <b>${a}x + ${a*b}</b>?`,"",`${a}(x + ${b})`,[`${a}(x + ${a*b})`,`${b}(x + ${a})`,`${a}(${a}x + ${b})`],`Probe: ${a} · x + ${a} · ${b} = ${a}x + ${a*b}.`);}
+    if(lv===1){const [g,c,d]=pick([[6,2,3],[4,3,5],[8,2,3],[9,2,5],[10,3,2],[12,2,3],[6,5,3]]);const fl=[2,3,4,6,g*c,g*d,g*2].filter(z=>z!==g);
+      return mc(`Welchen <b>größten</b> gemeinsamen Faktor kannst du aus <b>${g*c}x + ${g*d}</b> ausklammern?`,"",`${g}`,shuffle([...new Set(fl)]).slice(0,3).map(String),`${g*c} = ${g} · ${c} und ${g*d} = ${g} · ${d}. Also ${g}(${c}x + ${d}).`);}
+    let g,c,d;do{g=rnd(2,5);c=rnd(2,4);d=rnd(2,5);}while(ggT(c,d)!==1||c===d);return mc(`Welche Klammer passt zu <b>${g*c}x² + ${g*d}x</b>?`,"",`${g}x(${c}x + ${d})`,[`${g}x(${c}x + ${g*d})`,`x(${g*c}x + ${d})`,`${g}x(${c}x² + ${d})`,`${g}(${c}x² + ${d})`],`Probe: ${g}x · ${c}x + ${g}x · ${d} = ${g*c}x² + ${g*d}x.`);}
+  if(lv===0){const n=rnd(3,6),b=rnd(2,6),L=`x + ${b}`;
+    return termA(`${n} Freunde zahlen für Kinokarten und Snacks zusammen <b>${n}x + ${n*b}</b> Euro. Jeder zahlt gleich viel.<br>Wie viel Euro zahlt eine Person?`,"",L,L,`${n}x + ${n*b} = ${n}(x + ${b}). Eine Person zahlt x + ${b} Euro.`,"aus");}
+  if(lv===1){let a,c,d;do{a=rnd(3,8);c=rnd(1,3);d=rnd(1,6);}while(ggT(c,d)!==1);const L=pp([[c,"x"],[d,""]]);
+    return termA(`Ein rechteckiges Beet hat den Flächeninhalt <b>${a*c}x + ${a*d}</b> (in m²). Eine Seite ist ${a} m lang.<br>Wie lang ist die andere Seite?`,"",L,L,`${a*c}x + ${a*d} = ${a}(${L}). Die andere Seite ist ${L} lang.`,"aus");}
+  let g,c,d;do{g=rnd(2,6);c=rnd(2,3);d=rnd(1,5);}while(ggT(c,d)!==1);const L=pp([[c,"x"],[d,""]]);
+  return termA(`Eine rechteckige Terrasse hat den Flächeninhalt <b>${g*c}x² + ${g*d}x</b>. Eine Seite ist ${g}x lang.<br>Wie lang ist die andere Seite?`,"",L,L,`${g*c}x² + ${g*d}x = ${g}x(${L}). Die andere Seite ist ${L} lang.`,"aus");}
+
+/* 2-4 Summe mal Summe (für LH 1 und LH 2) – Typen: ausmultiplizieren · richtigen Term wählen · Rechteck und Alltag */
+function g2d(lv,i){const t=typ(i,3);
+  const quad=(c,a,d,b)=>pp([[c*d,"x²"],[c*b+a*d,"x"],[a*b,""]]);
+  const kl=(c,a)=>`(${c===1?"":c}x ${vz(a)} ${Math.abs(a)})`;
+  const vier=(c,a,d,b)=>pp([[c*d,"x²"],[c*b,"x"]])+` ${vz(a*d)} ${pp([[Math.abs(a*d),"x"]])} ${vz(a*b)} ${Math.abs(a*b)}`;
+  if(t===0){let c=1,d=1,a,b;
+    if(lv===0){a=rnd(1,9);b=rnd(1,9);}
+    else if(lv===1){do{a=rnd(1,9)*pick([1,-1]);b=rnd(1,9)*pick([1,-1]);}while(a>0&&b>0);}
+    else{c=rnd(2,3);d=pick([1,1,2]);do{a=rnd(1,6)*pick([1,-1]);b=rnd(1,6)*pick([1,-1]);}while(c*b+a*d===0);}
+    const L=quad(c,a,d,b);return termA(`Multipliziere aus und fasse zusammen: <b>${kl(c,a)}${kl(d,b)}</b>`,"",L,L,`${vier(c,a,d,b)} = ${L}`,"aus");}
+  if(t===1){
+    if(lv===0){let a,b;do{a=rnd(2,8);b=rnd(2,8);}while(a===b||a*b===a+b);return mc(`Welcher Term ist gleich <b>(x + ${a})(x + ${b})</b>?`,"",`x² + ${a+b}x + ${a*b}`,[`x² + ${a*b}`,`x² + ${a+b}x + ${a+b}`,`x² + ${a*b}x + ${a+b}`,`2x + ${a*b}`],`x² + ${b}x + ${a}x + ${a*b} = x² + ${a+b}x + ${a*b}.`);}
+    if(lv===1){let a,b;do{a=rnd(2,7);b=rnd(2,8);}while(b<=a);return mc(`Welcher Term ist gleich <b>(x − ${a})(x + ${b})</b>?`,"",`x² + ${pp([[b-a,"x"]])} − ${a*b}`,[`x² + ${pp([[b-a,"x"]])} + ${a*b}`,`x² − ${a+b}x − ${a*b}`,`x² − ${a*b}`,`x² + ${a+b}x − ${a*b}`],`x² + ${b}x − ${a}x − ${a*b} = x² + ${pp([[b-a,"x"]])} − ${a*b}.`);}
+    let a,b;do{a=rnd(1,7);b=rnd(2,5);}while(a===2*b);const m=a-2*b;return mc(`Welcher Term ist gleich <b>(2x + ${a})(x − ${b})</b>?`,"",quad(2,a,1,-b),[`2x² − ${a*b}`,pp([[2,"x²"],[m,"x"],[a*b,""]]),pp([[1,"x²"],[m,"x"],[-a*b,""]]),pp([[2,"x²"],[a+2*b,"x"],[-a*b,""]])],`2x² − ${2*b}x + ${a}x − ${a*b} = ${quad(2,a,1,-b)}.`);}
+  if(lv===0){let a,b;do{a=rnd(1,6);b=rnd(1,6);}while(a===b);const L=quad(1,a,1,b);
+    return termA(`Stelle einen Term für den Flächeninhalt des Rechtecks auf und schreibe ihn <b>ohne Klammern</b>.`,rechteck(`x + ${a}`,`x + ${b}`),L,L,`A = (x + ${a})(x + ${b}) = x² + ${b}x + ${a}x + ${a*b} = ${L}`,"aus","A =");}
+  if(lv===1){let a,b;do{a=rnd(1,5);b=rnd(1,4);}while(a===b);const L=quad(1,a,1,-b);
+    return termA(`Ein quadratisches Zimmer hat die Seitenlänge x (in m). Beim Umbau wird es ${a} m länger und ${b} m schmaler.<br>Gib den neuen Flächeninhalt <b>ohne Klammern</b> an.`,"",L,L,`(x + ${a})(x − ${b}) = ${vier(1,a,1,-b)} = ${L}`,"aus","A =");}
+  const r=rnd(2,4),x=pick([10,15,20,25]),v=6*r*x+4*r*r;
+  return num(`Ein Kleinfeld ist x m breit und doppelt so lang. Rundherum kommt ein ${r} m breiter Streifen für Zuschauer.<br>Wie groß ist der Zuschauerstreifen für <b>x = ${x} m</b>?`,v,"m²",`Feld mit Streifen: (x + ${2*r})(2x + ${2*r}) = 2x² + ${6*r}x + ${4*r*r}. Ohne das Feld (2x²) bleibt ${6*r}x + ${4*r*r}. Für x = ${x}: ${6*r*x} + ${4*r*r} = ${v} (m²)`);}
+
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
 const mfertig=id=>!!S.mcredit[id];
@@ -401,7 +498,7 @@ function masterEnde(){
   if(neu)muenzFlug(()=>{mzahl.textContent=S.muenzen;muenzer.classList.add("puls");setTimeout(()=>muenzer.classList.remove("puls"),450);});
 }
 
-const BOSS={id:"m",name:"Endgegner",gen:lv=>{const t=pick(ALLE.filter(t=>!t.nurLH1));return t.gen(lv);}};
+const BOSS={id:"m",name:"Endgegner",gen:lv=>{const t=pick(ALLE.filter(t=>!t.nurLH1&&(lv>=1||!t.lh)));return t.gen(lv);}};
 
 /* ================= Ansichten ================= */
 const app=document.getElementById("app"), zahlEl=document.getElementById("zahl"), zaehler=document.getElementById("zaehler"), mzahl=document.getElementById("mzahl"), muenzer=document.getElementById("muenzer");
@@ -429,7 +526,7 @@ function home(){
     h+=`<section class="lv ${L.spiele.some(offen)?"aktiv":"zu"}"><div class="badge">${L.nr}</div><div class="lvkopf"><div><div class="tag">LEVEL ${L.nr}</div><h2>${L.name}</h2></div>
       <div class="zahl">${STERN(true)} ${hat} von ${max} Sternen</div></div><div class="bahn"><div class="linie" style="right:${(4-Math.min(4,n))*25+12.5}%"><i style="width:${fill}%"></i></div>`;
     for(const s of L.spiele){const o=offen(s), st=stars(s.id), cls=!o?"zu":st>=1?"fertig":"jetzt";
-      h+=`<div class="node ${cls}"><button class="kreis" data-play="${s.id}" ${o?"":"disabled"} aria-label="${s.name}${o?"":" (gesperrt)"}">${o?s.nr:"🔒"}</button><b>${s.name}</b>${s.nurLH1?'<span class="lh1">Nur für LH1</span>':""}
+      h+=`<div class="node ${cls}"><button class="kreis" data-play="${s.id}" ${o?"":"disabled"} aria-label="${s.name}${o?"":" (gesperrt)"}">${o?s.nr:"🔒"}</button><b>${s.name}</b>${s.nurLH1?'<span class="lh1">Nur für LH1</span>':""}${s.lh?'<span class="lh1">'+s.lh+'</span>':""}
         ${cls==="jetzt"?`<button class="btn" data-play="${s.id}">▶ Spielen</button>`:`<div class="sterne">${reihe(st)}</div>`}${(S.bonus[s.id]||0)?`<span class="bonus" title="Bonussterne">+${S.bonus[s.id]} Bonus</span>`:""}</div>`;}
     h+=`</div></section>`;
   }
