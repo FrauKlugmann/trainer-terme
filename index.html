@@ -198,7 +198,11 @@ const LEVELS=[
     {id:"2b",nr:"2-2",name:"Minus vor der Klammer",gen:g2b},
     {id:"2c",nr:"2-3",name:"Ausklammern",gen:g2c},
     {id:"2d",nr:"2-4",name:"Summe mal Summe",gen:g2d,lh:"Für LH 1 und LH 2"}]},
-  {nr:3,name:"Gleichungen lösen mit der Waage"},
+  {nr:3,name:"Gleichungen lösen mit der Waage",spiele:[
+    {id:"3a",nr:"3-1",name:"Waage und Probe",gen:g3a},
+    {id:"3b",nr:"3-2",name:"Umformen",gen:g3b},
+    {id:"3c",nr:"3-3",name:"x auf beiden Seiten",gen:g3c},
+    {id:"3d",nr:"3-4",name:"Lösungsmenge",gen:g3d}]},
   {nr:4,name:"Gleichungen mit Klammern"},
   {nr:5,name:"Sachaufgaben mit Gleichungen"}];
 const ALLE_LEVEL_DA=false; /* auf true setzen, wenn alle Level gebaut sind */
@@ -462,6 +466,127 @@ function g2d(lv,i){const t=typ(i,3);
     return termA(`Ein quadratisches Zimmer hat die Seitenlänge x (in m). Beim Umbau wird es ${a} m länger und ${b} m schmaler.<br>Gib den neuen Flächeninhalt <b>ohne Klammern</b> an.`,"",L,L,`(x + ${a})(x − ${b}) = ${vier(1,a,1,-b)} = ${L}`,"aus","A =");}
   const r=rnd(2,4),x=pick([10,15,20,25]),v=6*r*x+4*r*r;
   return num(`Ein Kleinfeld ist x m breit und doppelt so lang. Rundherum kommt ein ${r} m breiter Streifen für Zuschauer.<br>Wie groß ist der Zuschauerstreifen für <b>x = ${x} m</b>?`,v,"m²",`Feld mit Streifen: (x + ${2*r})(2x + ${2*r}) = 2x² + ${6*r}x + ${4*r*r}. Ohne das Feld (2x²) bleibt ${6*r}x + ${4*r*r}. Für x = ${x}: ${6*r*x} + ${4*r*r} = ${v} (m²)`);}
+
+/* ================= Aufgaben: Gleichungen lösen mit der Waage (Level 3) ================= */
+/* Sterne-Regel wie Level 1 und 2. Schreibweisen (Marion, 09.12.2026): = unter =, Probe zweizeilig mit ✓ oder f,
+   Sortieren (x nach links, Zahlen nach rechts) → Zusammenfassen → Dividieren, Grundbereich als x ∈ ℕ, leere Menge L = { }. */
+const lin=(a,b)=>pp([[a,"x"],[b,""]]);
+const UM=n=>n<0?"(−"+Math.abs(n)+")":String(n);
+function rechnung(zeilen){return `<table class="glz">${zeilen.map(z=>`<tr><td class="gl">${z[0]}</td><td>=</td><td class="gr">${z[1]}</td><td class="gh">${z[2]||""}</td></tr>`).join("")}</table>`;}
+function probeA(q,links,rechts,lw,rw,ex){
+  const ok=Math.abs(lw-rw)<1e-9;
+  return {q,svg:"",form:`<table class="glz"><tr><td class="gl">Probe: ${links}</td><td>=</td><td class="gr">${rechts}</td><td></td></tr>
+    <tr><td class="gl"><input class="fx" inputmode="decimal" aria-label="linke Seite ausgerechnet"></td><td>=</td><td class="gr"><input class="fx" inputmode="decimal" aria-label="rechte Seite ausgerechnet"></td>
+    <td><input class="fx hkw" readonly placeholder="✓ / f" aria-label="Häkchen oder f, zum Wechseln antippen"></td></tr></table>
+    <div class="mhilf">Rechne jede Seite extra aus. Tippe dann auf das Feld rechts: einmal für ✓, zweimal für f.</div>`,
+    check:v=>[Math.abs(zahl(v[0])-lw)<1e-9,Math.abs(zahl(v[1])-rw)<1e-9,v[2]===(ok?"✓":"f")],
+    loes:`${Z(lw)} = ${Z(rw)} ${ok?"✓":"f"}`,ex,kat:q};}
+const ELEM=(z,M)=>({N:Number.isInteger(z)&&z>=0,Z:Number.isInteger(z),Q:true})[M];
+const MZ={N:"ℕ",Z:"ℤ",Q:"ℚ"};
+const LM=(x,M)=>ELEM(x,M)?`L = {${Z(x)}}`:"L = { }";
+
+/* 3-1 Gleichung als Waage – Typen: Lösung durch Überlegen · Probe · Sachaufgabe */
+function g3a(lv,i){const t=typ(i,3);
+  if(t===0){
+    if(lv===0){const x=rnd(2,12),a=rnd(2,9),f=rnd(0,3);
+      const E=[[`x + ${a} = ${x+a}`,`Welche Zahl plus ${a} ergibt ${x+a}? Das ist ${x}.`],[`x − ${a} = ${x}`,`Welche Zahl minus ${a} ergibt ${x}? Das ist ${x+a}.`],[`${a}x = ${a*x}`,`${a} mal welche Zahl ergibt ${a*x}? Das ist ${x}.`],[`x : ${a} = ${x}`,`Welche Zahl geteilt durch ${a} ergibt ${x}? Das ist ${a*x}.`]][f];
+      return Object.assign(num(`Finde die Lösung durch Überlegen: <b>${E[0]}</b>`,f===1?x+a:f===3?a*x:x,"",E[1]+" Probe nicht vergessen!"),{unit:"",kat:"u"+f});}
+    if(lv===1){const x=rnd(2,9),a=rnd(2,6),b=rnd(1,12);
+      if(rnd(0,1))return num(`Finde die Lösung durch Überlegen: <b>${a}x + ${b} = ${a*x+b}</b>`,x,"",`${a}x muss ${a*x+b} − ${b} = ${a*x} sein. ${a} mal ${x} ist ${a*x}, also x = ${x}. Probe: ${a} · ${x} + ${b} = ${a*x+b} ✓`);
+      const c=x+rnd(5,15);return num(`Finde die Lösung durch Überlegen: <b>${c} − x = ${c-x}</b>`,x,"",`${c} minus welche Zahl ergibt ${c-x}? Das ist ${x}. Probe: ${c} − ${x} = ${c-x} ✓`);}
+    if(rnd(0,1)){const x=-rnd(1,6),a=rnd(2,5),b=rnd(1,9);return num(`Finde die Lösung durch Überlegen: <b>${a}x + ${b} = ${Z(a*x+b)}</b>`,x,"",`${a}x muss ${Z(a*x+b)} − ${b} = ${Z(a*x)} sein, also x = ${Z(x)}. Probe: ${a} · ${ZK(x)} + ${b} = ${Z(a*x+b)} ✓`);}
+    const k=rnd(3,6),x=k*rnd(2,6),b=rnd(1,8);return num(`Finde die Lösung durch Überlegen: <b>${fr("x",k)} + ${b} = ${x/k+b}</b>`,x,"",`${fr("x",k)} muss ${x/k} sein. ${x} geteilt durch ${k} ist ${x/k}, also x = ${x}. Probe: ${x} : ${k} + ${b} = ${x/k+b} ✓`);}
+  if(t===1){const richtig=rnd(0,2)>0;
+    if(lv===0){const x=rnd(2,10),a=rnd(2,9),c=x+a,kand=richtig?x:x+pick([1,-1,2]);
+      return probeA(`Ist <b>x = ${kand}</b> die Lösung von <b>x + ${a} = ${c}</b>?`,`${kand} + ${a}`,`${c}`,kand+a,c,`Links: ${kand} + ${a} = ${kand+a}. Rechts: ${c}. ${kand+a===c?"Gleich, also ✓.":"Nicht gleich, also f."}`);}
+    if(lv===1){const x=rnd(2,8),a=rnd(2,6),b=rnd(1,9),c=a*x+b,kand=richtig?x:x+pick([1,-1]);
+      return probeA(`Ist <b>x = ${kand}</b> die Lösung von <b>${a}x + ${b} = ${c}</b>?`,`${a} · ${kand} + ${b}`,`${c}`,a*kand+b,c,`Links: ${a} · ${kand} + ${b} = ${a*kand+b}. Rechts: ${c}. ${a*kand+b===c?"Gleich, also ✓.":"Nicht gleich, also f."}`);}
+    let a,c;do{a=rnd(3,7);c=rnd(1,a-1);}while(a===c);const x=rnd(-4,6)||2,b=rnd(1,9),d=a*x+b-c*x,kand=richtig?x:x+pick([1,-1]);
+    return probeA(`Ist <b>x = ${Z(kand)}</b> die Lösung von <b>${lin(a,b)} = ${lin(c,d)}</b>?`,`${a} · ${ZK(kand)} + ${b}`,`${c} · ${ZK(kand)} ${vz(d)} ${Math.abs(d)}`,a*kand+b,c*kand+d,
+      `Links: ${Z(a*kand+b)}. Rechts: ${Z(c*kand+d)}. ${a*kand+b===c*kand+d?"Gleich, also ✓.":"Nicht gleich, also f."}`);}
+  if(lv===0){const g=rnd(1,5),x=rnd(2,12);return num(`Auf der Waage in der Post liegen ein Paket und ein ${g}-kg-Gewicht. Die Waage zeigt ${x+g} kg.<br>Wie schwer ist das Paket?`,x,"kg",`x + ${g} = ${x+g}, also x = ${x}. Das Paket wiegt ${x} kg.`);}
+  if(lv===1){const n=rnd(3,6),p=rnd(2,6),v=pick([2,3,4,5]);return num(`Mia bestellt ${n} gleiche Sticker-Packs. Der Versand kostet ${v} €. Insgesamt zahlt sie ${n*p+v} €.<br>Wie viel kostet ein Pack?`,p,"€",`${n}x + ${v} = ${n*p+v}. ${n}x = ${n*p}, also x = ${p}. Probe: ${n} · ${p} + ${v} = ${n*p+v} ✓`);}
+  const n=rnd(2,4),p=pick([25,30,35,40]),c=pick([8,10,12,15]);return num(`Der Fuchs kauft ${n} gleiche Hoodies und ein Cap für ${c} €. Er zahlt ${n*p+c} €.<br>Wie viel kostet ein Hoodie?`,p,"€",`${n}x + ${c} = ${n*p+c}. ${n}x = ${n*p}, also x = ${p}. Probe: ${n} · ${p} + ${c} = ${n*p+c} ✓`);}
+
+/* 3-2 Umformen – Typen: lösen · passende Umformung wählen · Sachaufgabe */
+function g3b(lv,i){const t=typ(i,3);
+  if(t===0){
+    if(lv===0){const x=rnd(2,15),a=rnd(2,9),f=rnd(0,3);
+      if(f===0)return num(`Löse durch Umformen: <b>x + ${a} = ${x+a}</b>`,x,"",rechnung([[`x + ${a}`,`${x+a}`,`| − ${a}`],["x",`${x}`]]));
+      if(f===1)return num(`Löse durch Umformen: <b>x − ${a} = ${x}</b>`,x+a,"",rechnung([[`x − ${a}`,`${x}`,`| + ${a}`],["x",`${x+a}`]]));
+      if(f===2)return num(`Löse durch Umformen: <b>${a}x = ${a*x}</b>`,x,"",rechnung([[`${a}x`,`${a*x}`,`| : ${a}`],["x",`${x}`]]));
+      return num(`Löse durch Umformen: <b>x : ${a} = ${x}</b>`,a*x,"",rechnung([[`x : ${a}`,`${x}`,`| · ${a}`],["x",`${a*x}`]]));}
+    if(lv===1){const x=rnd(2,12),a=rnd(2,8),b=rnd(1,15),s=pick([1,-1]),c=a*x+s*b;
+      return num(`Löse durch Umformen: <b>${a}x ${vz(s)} ${b} = ${c}</b>`,x,"",rechnung([[`${a}x ${vz(s)} ${b}`,`${c}`,`| ${s>0?"−":"+"} ${b}`],[`${a}x`,`${a*x}`,`| : ${a}`],["x",`${x}`]]));}
+    const f=rnd(0,2);
+    if(f===0){const x=rnd(-8,8)||-3,a=rnd(2,6),b=rnd(1,12),c=-a*x+b;return num(`Löse: <b>−${a}x + ${b} = ${Z(c)}</b>`,x,"",rechnung([[`−${a}x + ${b}`,Z(c),`| − ${b}`],[`−${a}x`,Z(-a*x),`| : (−${a})`],["x",Z(x)]]));}
+    if(f===1){const k=pick([3,4,5]),m=rnd(2,k-1)||2,q=rnd(2,6),x=k*q,b=rnd(1,9),r=m*q+b;return num(`Löse: <b>${fr(m+"x",k)} + ${b} = ${r}</b>`,x,"",rechnung([[`${fr(m+"x",k)} + ${b}`,`${r}`,`| − ${b}`],[fr(m+"x",k),`${m*q}`,`| · ${k}`],[`${m}x`,`${m*x}`,`| : ${m}`],["x",`${x}`]]));}
+    const x=2*rnd(2,12),b=rnd(1,9),c=x/2-b;return num(`Löse: <b>0,5x − ${b} = ${Z(c)}</b>`,x,"",rechnung([[`0,5x − ${b}`,Z(c),`| + ${b}`],["0,5x",`${x/2}`,"| : 0,5"],["x",`${x}`]]));}
+  if(t===1){
+    if(lv===0){const a=rnd(2,9),c=a+rnd(3,15),f=rnd(0,2);
+      if(f===0)return mc(`Welche Umformung bringt dich bei <b>x + ${a} = ${c}</b> zur Lösung?`,"",`| − ${a}`,[`| + ${a}`,`| : ${a}`,`| · ${a}`],`Die ${a} wird addiert. Die Umkehrung ist minus ${a}.`);
+      if(f===1)return mc(`Welche Umformung bringt dich bei <b>${a}x = ${a*rnd(2,9)}</b> zur Lösung?`,"",`| : ${a}`,[`| − ${a}`,`| · ${a}`,`| + ${a}`],`${a}x heißt ${a} mal x. Die Umkehrung von mal ist geteilt.`);
+      return mc(`Welche Umformung bringt dich bei <b>x − ${a} = ${c}</b> zur Lösung?`,"",`| + ${a}`,[`| − ${a}`,`| : ${a}`,`| · ${a}`],`Die ${a} wird abgezogen. Die Umkehrung ist plus ${a}.`);}
+    if(lv===1){const a=rnd(2,7),b=rnd(1,12),x=rnd(2,9);
+      return mc(`Was ist bei <b>${a}x + ${b} = ${a*x+b}</b> der <b>erste</b> sinnvolle Schritt?`,"",`| − ${b}`,[`| : ${b}`,`| − ${a}`,`| + ${b}`],`Zuerst muss die ${b} weg, damit ${a}x allein steht. Danach | : ${a}.`);}
+    const a=rnd(2,7),x=rnd(2,9);
+    if(rnd(0,1))return mc(`Welche Umformung löst <b>−${a}x = ${Z(-a*x)}</b>?`,"",`| : (−${a})`,[`| : ${a}`,`| + ${a}`,`| · (−${a})`],`Vor x steht −${a}. Du teilst durch −${a}: x = ${x}.`);
+    return mc(`Der Fuchs rechnet: <b>${a}x + 6 = ${a*x+6} | − 6 → ${a}x = ${a*x+12}</b>. Was ist falsch?`,"",`Er hat rechts 6 addiert statt abgezogen.`,[`Er hätte durch 6 teilen müssen.`,`Er hätte links + 6 rechnen müssen.`,`Alles ist richtig.`],`Rechts muss auch − 6 gerechnet werden: ${a*x+6} − 6 = ${a*x}.`);}
+  if(lv===0){const x=rnd(3,20),a=pick([5,10,15,20]);return num(`Lena lädt ihr Handy-Guthaben um ${a} € auf. Jetzt hat sie ${x+a} €.<br>Wie viel Guthaben hatte sie vorher?`,x,"€",rechnung([[`x + ${a}`,`${x+a}`,`| − ${a}`],["x",`${x}`]]));}
+  if(lv===1){const p=pick([6,8,10,12]),m=rnd(3,8),r=pick([4,6,10,12]),G=p*m+r;return num(`Jonas hat ${G} € Guthaben. Sein Streaming-Abo kostet ${p} € im Monat.<br>Nach wie vielen Monaten hat er nur noch ${r} €?`,m,"Monaten",rechnung([[`${G} − ${p}x`,`${r}`,`| − ${G}`],[`−${p}x`,Z(r-G),`| : (−${p})`],["x",`${m}`]]));}
+  const s=pick([10,16,20,28,36]),p=pick([2,4]);const m=(100-s)/p;return num(`Ein Handy-Akku zeigt ${s} %. Beim Laden kommen pro Minute ${p} % dazu.<br>Nach wie vielen Minuten ist er voll?`,m,"Minuten",rechnung([[`${s} + ${p}x`,"100",`| − ${s}`],[`${p}x`,`${100-s}`,`| : ${p}`],["x",`${m}`]]));}
+
+/* 3-3 x auf beiden Seiten – Typen: lösen · Sortieren/Zusammenfassen wählen · Sachaufgabe */
+function zl3(a,b,c,d,x){/* Rechenweg mit Sortieren, Zusammenfassen, Dividieren */
+  const h1=`| ${c<0?"+":"−"} ${Math.abs(c)===1?"":Math.abs(c)}x ${b<0?"+":"−"} ${Math.abs(b)}`;
+  const k=a-c,r=d-b;
+  return rechnung([[lin(a,b),lin(c,d),h1],[`${lin(a,0)} ${c<0?"+":"−"} ${Math.abs(c)===1?"":Math.abs(c)}x`,`${Z(d)} ${b<0?"+":"−"} ${Math.abs(b)}`,"zusammenfassen"],...(k===1?[]:[[lin(k,0),Z(r),`| : ${UM(k)}`]]),["x",Z(x)]]);}
+function g3c(lv,i){const t=typ(i,3);
+  if(t===0){let a,c,x,b;
+    if(lv===0){c=rnd(1,4);a=c+rnd(1,4);x=rnd(1,8);b=rnd(1,9);}
+    else if(lv===1){a=rnd(2,5);c=a+rnd(1,4);x=rnd(2,8);b=rnd(1,12)*pick([1,-1]);}
+    else{a=rnd(2,6);c=rnd(1,7);while(c===a)c=rnd(1,7);x=-rnd(1,7);b=rnd(1,15)*pick([1,-1]);}
+    const d=a*x+b-c*x;
+    if(lv===2&&rnd(0,1)){const A=pick([1.5,2.5,3.5]),C=pick([0.5]),X=pick([2,4,6,-2,-4]),B=rnd(1,9),D=rund(A*X+B-C*X);
+      return num(`Löse: <b>${dez(A)}x + ${B} = ${dez(C)}x ${vz(D)} ${dez(Math.abs(D))}</b>`,X,"",rechnung([[`${dez(A)}x + ${B}`,`${dez(C)}x ${vz(D)} ${dez(Math.abs(D))}`,`| − ${dez(C)}x − ${B}`],[`${dez(A)}x − ${dez(C)}x`,`${Z(D)} − ${B}`,"zusammenfassen"],...(rund(A-C)===1?[]:[[`${dez(rund(A-C))}x`,Z(rund(D-B)),`| : ${dez(rund(A-C))}`]]),["x",Z(X)]]));}
+    return num(`Löse: <b>${lin(a,b)} = ${lin(c,d)}</b>`,x,"",zl3(a,b,c,d,x));}
+  if(t===1){const c=rnd(1,4),a=c+rnd(1,4),b=rnd(1,9),x=rnd(1,6),d=a*x+b-c*x,cx=c===1?"":c;
+    if(lv===0)return mc(`Sortieren bei <b>${lin(a,b)} = ${lin(c,d)}</b>: x nach links, Zahlen nach rechts. Welche Umformung?`,"",`| − ${cx}x − ${b}`,[`| + ${cx}x + ${b}`,`| − ${a}x − ${b}`,`| − ${cx}x + ${b}`],`Rechts steht ${cx}x, das muss weg: − ${cx}x. Links steht + ${b}, das muss weg: − ${b}.`);
+    if(lv===1)return mc(`Nach dem Sortieren steht da <b>${a}x − ${cx}x = ${d} − ${b}</b>. Was ergibt das Zusammenfassen?`,"",`${lin(a-c,0)} = ${Z(d-b)}`,[`${lin(a+c,0)} = ${Z(d-b)}`,`${lin(a-c,0)} = ${Z(d+b)}`,`${lin(a+c,0)} = ${Z(d+b)}`],`${a}x − ${cx}x = ${lin(a-c,0)} und ${d} − ${b} = ${Z(d-b)}.`);
+    let A,C,X,B,D;do{A=rnd(2,4);C=A+rnd(1,4);X=rnd(2,6);B=rnd(1,9);D=A*X+B-C*X;}while(D===0);
+    return mc(`Welche Zeile stimmt? <b>${lin(A,B)} = ${lin(C,D)}</b>`,"",`${A}x − ${C}x = ${Z(D)} − ${B}`,[`${A}x + ${C}x = ${Z(D)} + ${B}`,`${A}x − ${C}x = ${Z(D)} + ${B}`,`${C}x − ${A}x = ${Z(D)} − ${B}`],`Sortieren: | − ${C}x − ${B}. Dann ${lin(A-C,0)} = ${Z(D-B)} und x = ${X}.`);}
+  if(lv===0){const q=rnd(1,3),p=q+rnd(1,3),x=rnd(2,6),g=rnd(1,4),h=p*x+g-q*x;
+    return num(`Links liegen ${p} gleiche Pakete und ein ${g}-kg-Gewicht. Rechts liegen ${q===1?"ein solches Paket":q+" solche Pakete"} und ein ${h}-kg-Gewicht. Die Waage ist im Gleichgewicht.<br>Wie schwer ist ein Paket?`,x,"kg",zl3(p,g,q,h,x));}
+  if(lv===1){const p=rnd(3,6),q=p+rnd(2,4),w=rnd(4,12),A=rnd(1,4)*10,B=A+(q-p)*w;
+    return num(`Ben hat ${B} € und spart jede Woche ${p} € dazu. Ella hat ${A} € und spart jede Woche ${q} € dazu.<br>Nach wie vielen Wochen haben beide gleich viel?`,w,"Wochen",zl3(p,B,q,A,w));}
+  const p=pick([10,15,20]),q=p+pick([5,10]),r=rnd(4,12),A=rnd(1,5)*10,B=A+(q-p)*r;
+  return num(`Tim hat ${B} Punkte und bekommt pro Runde ${p} dazu. Ali hat ${A} Punkte und bekommt pro Runde ${q} dazu.<br>Nach wie vielen Runden haben beide gleich viele Punkte?`,r,"Runden",zl3(p,B,q,A,r));}
+
+/* 3-4 Lösungsmenge – Typen: Element? · Lösungsmenge angeben · Grundbereich und Sachaufgabe */
+function g3d(lv,i){const t=typ(i,3);
+  if(t===0){
+    if(lv===0){const z=pick([0,3,7,12,2.5,0.5,1.5]),M=pick(["N","Q"]);const ja=ELEM(z,M);
+      return Object.assign(mc(`Stimmt das? <b>${Z(z)} ∈ ${MZ[M]}</b>`,"",ja?"ja":"nein",[ja?"nein":"ja"],`${MZ[M]}: ${M==="N"?"natürliche Zahlen 0; 1; 2; 3; …":"rationale Zahlen, auch Brüche und Dezimalzahlen"}. ${Z(z)} ${ja?"gehört dazu":"gehört nicht dazu"}.`),{kat:"e"+z+M});}
+    if(lv===1){const z=pick([-3,-7,-1,4,0,-2.5,1.5]),M=pick(["N","Z"]);const ja=ELEM(z,M);
+      return Object.assign(mc(`Stimmt das? <b>${Z(z)} ∈ ${MZ[M]}</b>`,"",ja?"ja":"nein",[ja?"nein":"ja"],`${MZ[M]}: ${M==="N"?"natürliche Zahlen 0; 1; 2; …":"ganze Zahlen, auch negative, aber keine Brüche"}. ${Z(z)} ${ja?"gehört dazu":"gehört nicht dazu"}.`),{kat:"e"+z+M});}
+    const z=pick([-4,-0.5,2,0.75,-9]);
+    return mc(`Zu welchem kleinsten Zahlbereich gehört <b>${Z(z)}</b>?`,"",ELEM(z,"N")?"ℕ":ELEM(z,"Z")?"ℤ":"ℚ",["ℕ","ℤ","ℚ"],`${Z(z)} ist ${ELEM(z,"N")?"eine natürliche Zahl":ELEM(z,"Z")?"eine negative ganze Zahl":"keine ganze Zahl, aber eine rationale Zahl"}.`);}
+  if(t===1){let q,x,M;
+    if(lv===0){M="N";const halb=rnd(0,1);const a=halb?pick([2,4,6]):rnd(2,6);x=rnd(2,9)+(halb?0.5:0);
+      return mc(`Löse und gib die Lösungsmenge an: <b>${a}x = ${dez(a*x)}</b>, x ∈ ℕ`,"",LM(x,M),[`L = {${dez(x)}}`,"L = { }","L = {0}",`L = {${a*x}}`],`${dez(a*x)} : ${a} = ${dez(x)}. ${ELEM(x,M)?"Das ist eine natürliche Zahl.":"Das ist keine natürliche Zahl, also L = { }."}`);}
+    if(lv===1){M=pick(["N","Z"]);x=-rnd(1,9);const a=rnd(2,12);
+      return mc(`Löse und gib die Lösungsmenge an: <b>x + ${a+ (x<0?0:0)} = ${Z(x+a)}</b>, x ∈ ${MZ[M]}`,"",LM(x,M),[`L = {${Z(x)}}`,"L = { }",`L = {${Z(-x)}}`,`L = {${Z(x+2*a)}}`],`x = ${Z(x+a)} − ${a} = ${Z(x)}. ${ELEM(x,M)?"Das ist eine ganze Zahl.":"Das ist keine natürliche Zahl, also L = { }."}`);}
+    M=pick(["N","Z","Q"]);let a=rnd(3,6),c=rnd(1,a-1);x=pick([-2,-3,2,3,1.5,-1.5]);const b=rnd(1,9);let d=rund(a*x+b-c*x);
+    return mc(`Löse und gib die Lösungsmenge an: <b>${lin(a,b)} = ${c===1?"":c}x ${vz(d)} ${dez(Math.abs(d))}</b>, x ∈ ${MZ[M]}`,"",LM(x,M),[`L = {${Z(x)}}`,"L = { }",`L = {${Z(-x)}}`],`${zl3(a,b,c,d,x)}${ELEM(x,M)?"":"Die Lösung liegt nicht im Grundbereich, also L = { }."}`);}
+  if(lv===0){const g=pick([8,9,6,7]),n=g*rnd(3,5)+rnd(1,g-1);
+    return num(`${n} Personen fahren zum Ausflug. In einen Kleinbus passen ${g} Personen. Die Gleichung ${g}x = ${n} hat keine Lösung in ℕ.<br>Wie viele Busse braucht man?`,Math.ceil(n/g),"Busse",`${n} : ${g} = ${dez(rund(n/g))}. Man kann keinen Teil eines Busses mieten, also braucht man ${Math.ceil(n/g)} Busse.`);}
+  if(lv===1){const f=rnd(0,3);
+    const L=[["die Anzahl der Kinokarten","ℕ"],["eine Temperatur in ganzen Grad","ℤ"],["einen Kontostand in € (mit Cent, auch im Minus)","ℚ"],["die Anzahl der Follower","ℕ"]][f];
+    return Object.assign(mc(`Welcher Grundbereich passt am besten für ${L[0]}?`,"",L[1],["ℕ","ℤ","ℚ"],L[1]==="ℕ"?"Anzahlen sind natürliche Zahlen.":L[1]==="ℤ"?"Ganze Grad, auch unter null: ganze Zahlen.":"Mit Cent und im Minus: rationale Zahlen."),{kat:"g"+f});}
+  const n=rnd(4,6),m=n*rnd(3,8)+rnd(1,n-1);
+  return mc(`${m} Sticker sollen gerecht an ${n} Kinder verteilt werden, ganze Sticker: ${n}x = ${m}, x ∈ ℕ. Welche Lösungsmenge stimmt?`,"","L = { }",[`L = {${dez(rund(m/n))}}`,`L = {${Math.floor(m/n)}}`,`L = {${Math.ceil(m/n)}}`],`${m} : ${n} = ${dez(rund(m/n))} ist keine natürliche Zahl. Also L = { }. Es bleiben Sticker übrig.`);}
+document.addEventListener("click",e=>{const i=e.target;if(!i.classList||!i.classList.contains("hkw")||i.disabled)return;const o=["","✓","f"];i.value=o[(o.indexOf(i.value)+1)%3];i.style.color=i.value==="f"?"#C62828":"#2E7D32";i.classList.remove("gelb");});
+const CSS3=document.createElement("style");CSS3.textContent=".glz{border-collapse:collapse;margin:4px 0}.glz td{padding:2px 4px;vertical-align:middle}.glz .gl{text-align:right}.glz .gr{text-align:left}.glz .gh{color:#555;padding-left:10px}.form input.fx.hkw{width:3.2em;cursor:pointer;caret-color:transparent;font-weight:700}";document.head.appendChild(CSS3);
 
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
