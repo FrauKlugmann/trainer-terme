@@ -203,7 +203,11 @@ const LEVELS=[
     {id:"3b",nr:"3-2",name:"Umformen",gen:g3b},
     {id:"3c",nr:"3-3",name:"x auf beiden Seiten",gen:g3c},
     {id:"3d",nr:"3-4",name:"Lösungsmenge",gen:g3d}]},
-  {nr:4,name:"Gleichungen mit Klammern"},
+  {nr:4,name:"Gleichungen mit Klammern",spiele:[
+    {id:"4a",nr:"4-1",name:"Klammern auflösen und lösen",gen:g4a},
+    {id:"4b",nr:"4-2",name:"Summe mal Summe",gen:g4b,nurLH1:true},
+    {id:"4c",nr:"4-3",name:"Sonderfälle",gen:g4c,lh:"Für LH 1 und LH 2"},
+    {id:"4d",nr:"4-4",name:"Ohne Taschenrechner",gen:g4d,nurLH1:true}]},
   {nr:5,name:"Sachaufgaben mit Gleichungen"}];
 const ALLE_LEVEL_DA=false; /* auf true setzen, wenn alle Level gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
@@ -587,6 +591,134 @@ function g3d(lv,i){const t=typ(i,3);
   return mc(`${m} Sticker sollen gerecht an ${n} Kinder verteilt werden, ganze Sticker: ${n}x = ${m}, x ∈ ℕ. Welche Lösungsmenge stimmt?`,"","L = { }",[`L = {${dez(rund(m/n))}}`,`L = {${Math.floor(m/n)}}`,`L = {${Math.ceil(m/n)}}`],`${m} : ${n} = ${dez(rund(m/n))} ist keine natürliche Zahl. Also L = { }. Es bleiben Sticker übrig.`);}
 document.addEventListener("click",e=>{const i=e.target;if(!i.classList||!i.classList.contains("hkw")||i.disabled)return;const o=["","✓","f"];i.value=o[(o.indexOf(i.value)+1)%3];i.style.color=i.value==="f"?"#C62828":"#2E7D32";i.classList.remove("gelb");});
 const CSS3=document.createElement("style");CSS3.textContent=".glz{border-collapse:collapse;margin:4px 0}.glz td{padding:2px 4px;vertical-align:middle}.glz .gl{text-align:right}.glz .gr{text-align:left}.glz .gh{color:#555;padding-left:10px}.form input.fx.hkw{width:3.2em;cursor:pointer;caret-color:transparent;font-weight:700}";document.head.appendChild(CSS3);
+
+/* ================= Aufgaben: Gleichungen mit Klammern (Level 4) ================= */
+/* Woche 4 (freigegeben 09.12.2026): 4-1 für alle (LH 3 nur Runde 1), 4-2 und 4-4 nur LH 1, 4-3 LH 1 und LH 2.
+   Schreibweisen wie Level 3; „Klammer auflösen“ steht hinter der Zeile, in der die Klammer noch steht. */
+const KL4=b=>b<0?`(x − ${Math.abs(b)})`:`(x + ${b})`;           /* (x + b) bzw. (x − b) */
+const FK=(a)=>a===1?"":a===-1?"−":Z(a);                          /* Faktor vor der Klammer */
+function sortRows(a,b,c,d,x){/* a·x + b = c·x + d lösen: Sortieren → Zusammenfassen → Dividieren */
+  const R=[];
+  if(c===0){ if(b)R.push([lin(a,b),Z(d),`| ${b>0?"−":"+"} ${Math.abs(b)}`]);
+    if(a!==1)R.push([lin(a,0),Z(d-b),`| : ${UM(a)}`]);R.push(["x",Z(x)]);return R;}
+  const cx=Math.abs(c)===1?"":Math.abs(c);
+  const h1=`| ${c<0?"+":"−"} ${cx}x`+(b?` ${b<0?"+":"−"} ${Math.abs(b)}`:"");
+  R.push([lin(a,b),lin(c,d),h1]);
+  R.push([`${lin(a,0)} ${c<0?"+":"−"} ${cx}x`,b?`${Z(d)} ${b<0?"+":"−"} ${Math.abs(b)}`:Z(d),"zusammenfassen"]);
+  const k=a-c,r=d-b;if(k!==1)R.push([lin(k,0),Z(r),`| : ${UM(k)}`]);R.push(["x",Z(x)]);return R;}
+const RW=(kopf,rest)=>rechnung([kopf,...rest]);
+
+/* 4-1 Klammern auflösen, dann lösen – Typen: lösen · Auflösen wählen · Sachaufgabe */
+function g4a(lv,i){const t=typ(i,3);
+  if(t===0){
+    if(lv===0){const a=rnd(2,6),b=rnd(1,9)*pick([1,-1]);let x=rnd(1,10);if(b<0)x=Math.abs(b)+rnd(1,8);const c=a*(x+b);
+      return num(`Löse: <b>${a}${KL4(b)} = ${Z(c)}</b>`,x,"",RW([`${a}${KL4(b)}`,Z(c),"Klammer auflösen"],sortRows(a,a*b,0,c,x)));}
+    if(lv===1){let a,c,x,b,d,n=0;do{a=rnd(2,7);c=rnd(1,6);x=rnd(1,9);d=rnd(1,8)*pick([1,-1]);b=(c*(x+d))/a-x;n++;}while((a===c||!Number.isInteger(b)||b===0||Math.abs(b)>12)&&n<500);
+      if(n>=500){a=6;b=-3;c=2;d=5;x=7;}
+      return num(`Löse: <b>${a}${KL4(b)} = ${c===1?"":c}${KL4(d)}</b>`,x,"",RW([`${a}${KL4(b)}`,`${c===1?"":c}${KL4(d)}`,"Klammern auflösen"],sortRows(a,a*b,c,c*d,x)));}
+    const a=rnd(2,4),b=rnd(1,6),k=rnd(2,20),c=rnd(1,4),x=pick([-5,-4,-3,-2,-1,1,2,3,4,5,6]),d=k-a*(x-b)-c*x;
+    return num(`Löse: <b>${k} − ${a}(x − ${b}) = ${lin(c,d)}</b>`,x,"",RW([`${k} − ${a}(x − ${b})`,lin(c,d),"Klammer auflösen"],[[`${k} − ${a}x + ${a*b}`,lin(c,d),"zusammenfassen"],...sortRows(-a,k+a*b,c,d,x)]));}
+  if(t===1){
+    if(lv===0){const a=rnd(2,7),b=rnd(1,9);
+      return mc(`Löse die Klammer auf: <b>${a}(x + ${b})</b>`,"",`${a}x + ${a*b}`,[`${a}x + ${b}`,`x + ${a*b}`,`${a+b}x`],`Die ${a} gilt für jedes Glied: ${a} · x = ${a}x und ${a} · ${b} = ${a*b}.`);}
+    if(lv===1){const b=rnd(2,9),c=rnd(10,20);
+      return mc(`Löse die Klammer auf: <b>${c} − (x − ${b})</b>`,"",`${c} − x + ${b}`,[`${c} − x − ${b}`,`${c} + x − ${b}`,`${c} − x`],`Minus vor der Klammer dreht jedes Vorzeichen: −(x − ${b}) = −x + ${b}.`);}
+    const a=rnd(2,6),b=rnd(1,9);
+    return mc(`Löse die Klammer auf: <b>−${a}(x − ${b})</b>`,"",`−${a}x + ${a*b}`,[`−${a}x − ${a*b}`,`${a}x − ${a*b}`,`−${a}x + ${b}`],`−${a} · x = −${a}x und −${a} · (−${b}) = +${a*b}. Minus mal Minus ergibt Plus.`);}
+  if(lv===0){const n=rnd(3,6),g=rnd(2,4),x=rnd(5,11),T=n*(x+g);
+    return num(`${n} Freunde kaufen je ein Kinoticket und je ein Getränk für ${g} €. Zusammen zahlen sie ${T} €.<br>Wie teuer ist ein Ticket?`,x,"€",RW([`${n}${KL4(g)}`,`${T}`,"Klammer auflösen"],sortRows(n,n*g,0,T,x)));}
+  if(lv===1){let m1,m2,e1,e2,x,n=0;do{m1=rnd(4,8);m2=rnd(2,m1-1);e1=rnd(1,4);e2=rnd(e1+1,9);x=(m2*e2-m1*e1)/(m1-m2);n++;}while((!Number.isInteger(x)||x<3||x>15)&&n<500);
+    if(n>=500){m1=6;m2=4;e1=2;e2=6;x=6;}
+    return num(`Lea zahlt ${m1} Monate lang ihren Handytarif x € und jeden Monat ${e1} € für Extra-Daten. Tim zahlt ${m2} Monate lang denselben Tarif und jeden Monat ${e2} € für Musik. Beide zahlen gleich viel.<br>Wie viel kostet der Tarif im Monat?`,x,"€",RW([`${m1}${KL4(e1)}`,`${m2}${KL4(e2)}`,"Klammern auflösen"],sortRows(m1,m1*e1,m2,m2*e2,x)));}
+  const n=pick([20,22,24,25,26,28]),bus=pick([10,12,15,18,20]),x=pick([45,50,55,60,65,70]),T=n*(x+bus);
+  return num(`${n} Schüler fahren ins Schullandheim. Jeder zahlt x € für die Unterkunft und ${bus} € für den Bus. Zusammen sind es ${T} €.<br>Wie viel kostet die Unterkunft pro Person?`,x,"€",RW([`${n}${KL4(bus)}`,`${T}`,"Klammer auflösen"],sortRows(n,n*bus,0,T,x)));}
+
+/* 4-2 Summe mal Summe: x² hebt sich weg (nur LH 1) – Typen: lösen · Auflösen/Wegnehmen wählen · Sachaufgabe */
+const QX=(p,q)=>pp([[1,"x²"],[p,"x"],[q,""]]);                    /* x² + p·x + q */
+function g4b(lv,i){const t=typ(i,3);
+  if(t===0){
+    if(lv===0){const x=rnd(2,9),a=rnd(2,9),c=a*x;
+      if(rnd(0,1))return num(`Löse: <b>x${KL4(a)} = x² + ${c}</b>`,x,"",RW([`x${KL4(a)}`,`x² + ${c}`,"Klammer auflösen"],[[`x² + ${a}x`,`x² + ${c}`,"| − x²"],...sortRows(a,0,0,c,x)]));
+      const b=rnd(1,6),k=a+b,d=k*x+a*b;
+      return num(`Löse: <b>${KL4(a)}${KL4(b)} = x² + ${d}</b>`,x,"",RW([`${KL4(a)}${KL4(b)}`,`x² + ${d}`,"Klammern auflösen"],[[QX(k,a*b),`x² + ${d}`,"| − x²"],...sortRows(k,a*b,0,d,x)]));}
+    if(lv===1){let a,b,c,d,x,n=0;do{a=rnd(-6,6);b=rnd(-6,6);c=rnd(-6,6);d=rnd(-6,6);x=rnd(-10,10);n++;}
+      while((a*b*c*d===0||a+b===c+d||x===0||((c*d-a*b)/(a+b-c-d))!==x)&&n<4000);
+      if(n>=4000){a=2;b=6;c=0;d=12;x=3;}
+      if(c===0)return num(`Löse: <b>${KL4(a)}${KL4(b)} = x${KL4(d)}</b>`,x,"",RW([`${KL4(a)}${KL4(b)}`,`x${KL4(d)}`,"Klammern auflösen"],[[QX(a+b,a*b),QX(d,0),"| − x²"],...sortRows(a+b,a*b,d,0,x)]));
+      return num(`Löse: <b>${KL4(a)}${KL4(b)} = ${KL4(c)}${KL4(d)}</b>`,x,"",RW([`${KL4(a)}${KL4(b)}`,`${KL4(c)}${KL4(d)}`,"Klammern auflösen"],[[QX(a+b,a*b),QX(c+d,c*d),"| − x²"],...sortRows(a+b,a*b,c+d,c*d,x)]));}
+    let a,b,c,x,k,n=0;do{a=rnd(-5,5);b=rnd(-5,5);c=rnd(-4,4);x=rnd(-6,6);k=2*b+a-2*c;n++;}while((a===0||b===0||c===0||k===0||x===0||k*x+a*b===0)&&n<500);
+    const d=k*x+a*b;const p2=`2x² ${vz(2*b+a)} ${Math.abs(2*b+a)===1?"":Math.abs(2*b+a)}x ${vz(a*b)} ${Math.abs(a*b)}`.replace(/ \+ 0x| − 0x/,"");
+    const r2=`2x² ${vz(2*c)} ${Math.abs(2*c)}x ${vz(d)} ${Math.abs(d)}`.replace(/ \+ 0x| − 0x/,"");
+    return num(`Löse: <b>(2x ${vz(a)} ${Math.abs(a)})${KL4(b)} = 2x${KL4(c)} ${vz(d)} ${Math.abs(d)}</b>`,x,"",RW([`(2x ${vz(a)} ${Math.abs(a)})${KL4(b)}`,`2x${KL4(c)} ${vz(d)} ${Math.abs(d)}`,"Klammern auflösen"],[[p2,r2,"| − 2x²"],...sortRows(2*b+a,a*b,2*c,d,x)]));}
+  if(t===1){
+    if(lv===0){const a=rnd(1,7),b=rnd(1,7);
+      return mc(`Löse die Klammern auf: <b>${KL4(a)}${KL4(b)}</b>`,"",QX(a+b,a*b),[`x² + ${a*b}`,QX(a*b,a+b),`2x + ${a+b}`],`Jedes mit jedem: x · x = x², x · ${b} = ${b}x, ${a} · x = ${a}x, ${a} · ${b} = ${a*b}. Zusammengefasst: ${QX(a+b,a*b)}.`);}
+    if(lv===1){const p=rnd(2,9),q=rnd(1,20),r=rnd(2,9),s=rnd(1,20);
+      return mc(`Was steht nach <b>| − x²</b> da? <b>${QX(p,q)} = ${QX(r,s)}</b>`,"",`${lin(p,q)} = ${lin(r,s)}`,[`${QX(p,q)} = ${lin(r,s)}`,`${lin(p+1,q)} = ${lin(r+1,s)}`,`${lin(p,q)} = ${QX(r,s)}`],`x² steht auf beiden Seiten. Nimmt man es auf beiden Seiten weg, bleibt ${lin(p,q)} = ${lin(r,s)}.`);}
+    const a=rnd(2,6);
+    return mc(`Der Fuchs rechnet: <b>x² + ${a}x = 2x² + ${a*3}</b> | − x² → <b>${a}x = ${a*3}</b>. Stimmt das?`,"",`Nein, rechts bleibt x² + ${a*3}.`,[`Ja, das stimmt.`,`Nein, links bleibt x² + ${a}x.`,`Nein, er muss durch x teilen.`],`Rechts stehen 2x². Minus x² ergibt dort noch x². x² hebt sich nur weg, wenn auf beiden Seiten gleich viele x² stehen.`);}
+  if(lv===0){const x=rnd(4,12),a=rnd(2,6),c=a*x;
+    return num(`Ein quadratischer Garten hat die Seitenlänge x m. Er wird auf einer Seite um ${a} m verlängert. Dadurch wird er ${c} m² größer.<br>Wie lang ist die Seite x?`,x,"m",RW([`x${KL4(a)}`,`x² + ${c}`,"Klammer auflösen"],[[`x² + ${a}x`,`x² + ${c}`,"| − x²"],...sortRows(a,0,0,c,x)]));}
+  if(lv===1){let a,b,c,x,n=0;do{a=rnd(1,6);b=rnd(1,8);x=rnd(2,9);c=a+b+(a*b)/x;n++;}while((!Number.isInteger(c)||c===a||c===b)&&n<500);
+    return num(`Rechteck A ist (x + ${a}) cm lang und (x + ${b}) cm breit. Rechteck B ist x cm lang und (x + ${c}) cm breit. Beide haben den gleichen Flächeninhalt.<br>Wie groß ist x?`,x,"cm",RW([`${KL4(a)}${KL4(b)}`,`x${KL4(c)}`,"Klammern auflösen"],[[QX(a+b,a*b),`x² + ${c}x`,"| − x²"],...sortRows(a+b,a*b,c,0,x)]));}
+  let a,b,x,d,n=0;do{a=rnd(2,5);b=rnd(1,a-1);x=rnd(10,30);d=(a-b)*x-a*b;n++;}while(d<=0&&n<100);
+  return num(`Ein quadratisches Foto ist x cm breit. Ein zweites Foto ist ${a} cm breiter und ${b} cm niedriger. Es hat ${d} cm² mehr Fläche.<br>Wie groß ist x?`,x,"cm",RW([`${KL4(a)}${KL4(-b)}`,`x² + ${d}`,"Klammern auflösen"],[[QX(a-b,-a*b),`x² + ${d}`,"| − x²"],...sortRows(a-b,-a*b,0,d,x)]));}
+
+/* 4-3 Sonderfälle (LH 1 und LH 2) – Typen: wie viele Lösungen · Lösungsmenge · Rätsel und Zahl a */
+const ANZ=["keine Lösung","genau eine Lösung","unendlich viele Lösungen"];
+function sonderfall(lv){/* liefert {L,R,art,x,weg} – art: 0 keine, 1 eine, 2 unendlich */
+  const art=rnd(0,4)<2?0:rnd(0,4)<3?2:1;
+  if(lv===0){const a=rnd(2,6),b=rnd(1,9);let c=rnd(1,12);while(c===b)c=rnd(1,12);
+    if(art===0)return {L:`x + ${b}`,R:`x + ${c}`,art,weg:`| − x → ${b} = ${c}`};
+    if(art===2)return {L:`${a}(x + ${b})`,R:`${a}x + ${a*b}`,art,weg:`Klammer auflösen: ${a}x + ${a*b} = ${a}x + ${a*b} | − ${a}x → ${a*b} = ${a*b}`};
+    return {L:`${a}x + ${b}`,R:`${a+1}x + ${b}`,art,x:0,weg:`| − ${a+1}x − ${b} → −x = 0 → x = 0`};}
+  if(lv===1){const a=rnd(2,6),b=rnd(1,7);let c=rnd(1,30);while(c===a*b)c=rnd(1,30);const p=a+rnd(1,5);
+    if(art===0)return {L:`${a}(x − ${b})`,R:`${a}x − ${c}`,art,weg:`Klammer auflösen: ${a}x − ${a*b} = ${a}x − ${c} | − ${a}x → −${a*b} = −${c}`};
+    if(art===2)return {L:`${p}x − ${a}(x − ${b})`,R:`${lin(p-a,a*b)}`,art,weg:`Klammer auflösen: ${p}x − ${a}x + ${a*b} = ${lin(p-a,a*b)} → zusammenfassen: ${lin(p-a,a*b)} = ${lin(p-a,a*b)} → ${a*b} = ${a*b}`};
+    const x=rnd(1,6);return {L:`${a}(x + ${b})`,R:`${lin(a+1,a*b-x)}`,art,x,weg:`Klammer auflösen: ${a}x + ${a*b} = ${lin(a+1,a*b-x)} → −x = −${x} → x = ${x}`};}
+  const a=rnd(1,6),b=rnd(1,6);let c=rnd(1,40);while(c===a*b)c=rnd(1,40);
+  if(art===0)return {L:`${KL4(a)}${KL4(b)}`,R:`x${KL4(a+b)} + ${c}`,art,weg:`Klammern auflösen: ${QX(a+b,a*b)} = ${QX(a+b,c)} | − x² − ${a+b}x → ${a*b} = ${c}`};
+  if(art===2)return {L:`${KL4(a)}${KL4(b)}`,R:`x${KL4(a+b)} + ${a*b}`,art,weg:`Klammern auflösen: ${QX(a+b,a*b)} = ${QX(a+b,a*b)} → ${a*b} = ${a*b}`};
+  let x=rnd(1,5),c2=a+b+(a*b)/x,n=0;while(!Number.isInteger(c2)&&n<50){x=rnd(1,5);c2=a+b+(a*b)/x;n++;}if(!Number.isInteger(c2)){x=a*b;c2=a+b+1;}
+  return {L:`${KL4(a)}${KL4(b)}`,R:`x${KL4(c2)}`,art,x,weg:`Klammern auflösen: ${QX(a+b,a*b)} = ${QX(c2,0)} | − x² → ${lin(a+b,a*b)} = ${c2}x → x = ${x}`};}
+function g4c(lv,i){const t=typ(i,3);
+  if(t===0){const s=sonderfall(lv);
+    return mc(`Wie viele Lösungen hat <b>${s.L} = ${s.R}</b>?`,"",ANZ[s.art],ANZ.filter((_,k)=>k!==s.art),`${s.weg}. ${s.art===0?"Das ist falsch: keine Lösung.":s.art===2?"Das ist wahr: Jede Zahl ist eine Lösung.":"Hier fällt x nicht weg: genau eine Lösung."}`);}
+  if(t===1){const s=sonderfall(lv),M=lv===2&&rnd(0,1)?"ℕ":"ℚ";
+    const richtig=s.art===0?"L = { }":s.art===2?`L = ${M}`:`L = {${Z(s.x)}}`;
+    const falsch=["L = { }",`L = ${M}`,"L = {0}",s.art===1?"":"L = {1}"].filter(o=>o&&o!==richtig);
+    return mc(`Gib die Lösungsmenge an: <b>${s.L} = ${s.R}</b>, x ∈ ${M}`,"",richtig,falsch,`${s.weg}. ${s.art===0?"Falsche Aussage, also L = { }.":s.art===2?`Wahre Aussage, also ist jede Zahl aus ${M} eine Lösung: L = ${M}.`:"Es gibt genau eine Lösung."}`);}
+  if(lv===0){const b=rnd(2,9);let c=rnd(2,12);while(c===b)c=rnd(2,12);
+    return mc(`Der Fuchs sagt: „Denk dir eine Zahl und addiere ${b}. Das Ergebnis ist genauso groß wie die Zahl plus ${c}.“ Wie viele Lösungen hat das Rätsel?`,"",ANZ[0],[ANZ[1],ANZ[2]],`x + ${b} = x + ${c} | − x → ${b} = ${c}. Das ist falsch, also gibt es keine Lösung.`);}
+  if(lv===1){const k=rnd(2,6),a=rnd(1,9)*pick([1,-1]),m=k*a;
+    return num(`Für welche Zahl a hat <b>${k}(x + a) = ${k}x ${vz(m)} ${Math.abs(m)}</b> unendlich viele Lösungen?`,a,"",`Klammer auflösen: ${k}x + ${k}a = ${k}x ${vz(m)} ${Math.abs(m)}. Nach | − ${k}x bleibt ${k}a = ${Z(m)}. Das ist nur für a = ${Z(a)} wahr.`);}
+  if(rnd(0,1)){const k=rnd(2,6),b=rnd(1,8);
+    return num(`Für welche Zahl a hat <b>${k}(x − ${b}) = ${k}x + a</b> unendlich viele Lösungen?`,-k*b,"",`Klammer auflösen: ${k}x − ${k*b} = ${k}x + a. Nach | − ${k}x bleibt −${k*b} = a. Also a = −${k*b}.`);}
+  const c=rnd(2,7),b=rnd(1,6);
+  return num(`Für welche Zahl a hat <b>a(x + ${b}) = ${c}x + ${c*b}</b> unendlich viele Lösungen?`,c,"",`Rechts steht ${c}x + ${c*b} = ${c}(x + ${b}). Beide Seiten sind gleich, wenn a = ${c} ist.`);}
+
+/* 4-4 Ohne Taschenrechner (nur LH 1) – Typen: Abkürzung · Bruch als Ergebnis · Kopfrechnen */
+const BR=(z,n)=>(z*n<0?"−":"")+fr(Math.abs(z),Math.abs(n));
+function g4d(lv,i){const t=typ(i,3);
+  if(t===0){
+    if(lv===0){const a=rnd(2,9),b=rnd(1,9)*pick([1,-1]),c=rnd(2,12),x=c-b;
+      return num(`Löse im Kopf: <b>${a}${KL4(b)} = ${a*c}</b>`,x,"",rechnung([[`${a}${KL4(b)}`,`${a*c}`,`| : ${a}`],[`x ${vz(b)} ${Math.abs(b)}`,`${c}`,`| ${b>0?"−":"+"} ${Math.abs(b)}`],["x",Z(x)]]));}
+    if(lv===1){const a=rnd(2,9),b=rnd(1,9),c=-rnd(1,8),x=c+b;
+      return num(`Löse im Kopf: <b>${a}(x − ${b}) = ${Z(a*c)}</b>`,x,"",rechnung([[`${a}(x − ${b})`,Z(a*c),`| : ${a}`],[`x − ${b}`,Z(c),`| + ${b}`],["x",Z(x)]]));}
+    const p=pick([2,3,4]),q=p*2,x=q*rnd(1,4),b=rnd(1,6),d=b+x/p-x/q;
+    return num(`Löse ohne Taschenrechner: <b>${fr("x",p)} + ${b} = ${fr("x",q)} + ${d}</b>`,x,"",rechnung([[`${fr("x",p)} + ${b}`,`${fr("x",q)} + ${d}`,`| − ${fr("x",q)} − ${b}`],[`${fr("x",p)} − ${fr("x",q)}`,`${d} − ${b}`,"zusammenfassen"],[fr("x",q),`${d-b}`,`| · ${q}`],["x",`${x}`]]));}
+  if(t===1){
+    if(lv===0){let a=rnd(2,7),b=rnd(2,20);while(b%a===0)b=rnd(2,20);
+      return mc(`Löse ohne Taschenrechner: <b>${a}x = ${b}</b>`,"",`x = ${fr(b,a)}`,[`x = ${fr(a,b)}`,`x = ${b-a}`,`x = ${a*b}`],`${a}x = ${b} | : ${a} → x = ${fr(b,a)}. Die Division geht nicht auf, darum bleibt der Bruch stehen.`);}
+    let a,c,b,d,n=0;do{a=rnd(2,8);c=rnd(1,a-1);b=rnd(-9,9);d=rnd(-9,9);n++;}while(((d-b)%(a-c)===0||d===b)&&n<300);
+    const k=a-c,r=d-b;const w=lv===2?[`x = ${BR(-r,k)}`,`x = ${BR(k,r)}`,`x = ${BR(r,a+c)}`]:[`x = ${BR(k,r)}`,`x = ${BR(-r,k)}`,`x = ${Z(r-k)}`];
+    return mc(`Löse ohne Taschenrechner: <b>${lin(a,b)} = ${lin(c,d)}</b>`,"",`x = ${BR(r,k)}`,w,rechnung(sortRows(a,b,c,d,0).slice(0,-1))+`x = ${BR(r,k)}`);}
+  if(lv===0){const a=rnd(2,9),x=rnd(2,9);
+    return num(`Löse im Kopf: <b>−${a}x = −${a*x}</b>`,x,"",`−${a}x = −${a*x} | : (−${a}) → x = ${x}. Minus durch Minus ergibt Plus.`);}
+  if(lv===1){const a=rnd(2,6),b=rnd(5,15),x=rnd(1,8),c=b-a*(x+1);
+    return num(`Löse im Kopf: <b>${b} − ${a}(x + 1) = ${Z(c)}</b>`,x,"",rechnung([[`${b} − ${a}(x + 1)`,Z(c),"Klammer auflösen"],[`${b} − ${a}x − ${a}`,Z(c),"zusammenfassen"],...sortRows(-a,b-a,0,c,x)]));}
+  let x,b,d;do{x=pick([-10,-5,5,10,15,20]);b=rnd(1,5);d=rund(0.5*(x+b*2)-0.2*x);}while(d===0);
+  return num(`Löse ohne Taschenrechner: <b>0,5(x + ${2*b}) = 0,2x ${vz(d)} ${dez(Math.abs(d))}</b>`,x,"",rechnung([[`0,5(x + ${2*b})`,`0,2x ${vz(d)} ${dez(Math.abs(d))}`,"Klammer auflösen"],[`0,5x + ${b}`,`0,2x ${vz(d)} ${dez(Math.abs(d))}`,`| − 0,2x − ${b}`],["0,5x − 0,2x",`${Z(d)} − ${b}`,"zusammenfassen"],["0,3x",Z(rund(d-b)),"| : 0,3"],["x",Z(x)]]));}
 
 const MASTER=[];
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
