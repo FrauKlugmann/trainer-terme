@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
-<title>Trainer Terme und Gleichungen</title><meta name="claude:search" content="Mathe-Trainer als Levelspiel zu Termen und Gleichungen im Detektivbüro: Terme aufstellen, Termwerte berechnen, zusammenfassen und Produkte vereinfachen, mit Sternen, Bonussternen, Credits, Endgegner und Lehrer-Code.">
+<title>Trainer Terme und Gleichungen</title><meta name="claude:search" content="Mathe-Trainer als Levelspiel zu Termen und Gleichungen im Detektivbüro: fünf Level von Termen mit Variablen über Klammern und Gleichungen bis zu Sachaufgaben mit Gleichungen, dazu Endgegner und Master-Level. Sterne, Bonussterne, Credits und Rechenwege zu jeder Lösung.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: Levelspiel im Detektivbüro bei Nacht. Startseite = Level-Pfad, Spielfeld = weiße Aufgabenkarte, Sterne fliegen zum Zähler oben */
@@ -208,8 +208,11 @@ const LEVELS=[
     {id:"4b",nr:"4-2",name:"Summe mal Summe",gen:g4b,nurLH1:true},
     {id:"4c",nr:"4-3",name:"Sonderfälle",gen:g4c,lh:"Für LH 1 und LH 2"},
     {id:"4d",nr:"4-4",name:"Ohne Taschenrechner",gen:g4d,nurLH1:true}]},
-  {nr:5,name:"Sachaufgaben mit Gleichungen"}];
-const ALLE_LEVEL_DA=false; /* auf true setzen, wenn alle Level gebaut sind */
+  {nr:5,name:"Sachaufgaben mit Gleichungen",spiele:[
+    {id:"5a",nr:"5-1",name:"Zahlenrätsel",gen:g5a},
+    {id:"5b",nr:"5-2",name:"Alltag",gen:g5b},
+    {id:"5c",nr:"5-3",name:"Figuren",gen:g5c}]}];
+const ALLE_LEVEL_DA=true; /* auf true setzen, wenn alle Level gebaut sind */
 const ALLE=LEVELS.flatMap(l=>l.spiele||[]);
 const BONUS_PRO_MUENZE=5, HTML=true, STD_EINHEIT="";
 let S={stars:{},bonus:{},topf:0,muenzen:0,mcredit:{},lehrer:false};
@@ -720,7 +723,111 @@ function g4d(lv,i){const t=typ(i,3);
   let x,b,d;do{x=pick([-10,-5,5,10,15,20]);b=rnd(1,5);d=rund(0.5*(x+b*2)-0.2*x);}while(d===0);
   return num(`Löse ohne Taschenrechner: <b>0,5(x + ${2*b}) = 0,2x ${vz(d)} ${dez(Math.abs(d))}</b>`,x,"",rechnung([[`0,5(x + ${2*b})`,`0,2x ${vz(d)} ${dez(Math.abs(d))}`,"Klammer auflösen"],[`0,5x + ${b}`,`0,2x ${vz(d)} ${dez(Math.abs(d))}`,`| − 0,2x − ${b}`],["0,5x − 0,2x",`${Z(d)} − ${b}`,"zusammenfassen"],["0,3x",Z(rund(d-b)),"| : 0,3"],["x",Z(x)]]));}
 
-const MASTER=[];
+/* ================= Level 5: Sachaufgaben mit Gleichungen ================= */
+const VF={2:"Doppelte",3:"Dreifache",4:"Vierfache",5:"Fünffache",6:"Sechsfache",7:"Siebenfache",8:"Achtfache"};
+const NAMEN=["Mia","Ben","Lea","Tom","Emma","Noah","Lina","Paul","Ella","Finn"];
+const EU=x=>dez(x).replace(/,(\d)$/,",$10")+" €";      /* 1,5 → 1,50 € */
+/* 5-1 Zahlenrätsel – Typen: Term wählen · Rätsel lösen · Gleichung wählen bzw. x beidseitig */
+function g5a(lv,i){const t=typ(i,3);
+  if(lv===0){
+    if(t===0){const a=rnd(2,6),b=rnd(2,12);
+      return mc(`Welcher Term passt?<br><b>„das ${VF[a]} einer Zahl, vermehrt um ${b}“</b>`,"",`${a}x + ${b}`,[`${a}(x + ${b})`,`${b}x + ${a}`,`x + ${a+b}`],`Das ${VF[a]} einer Zahl ist ${a}x. Vermehrt um ${b} heißt + ${b}. So entsteht der Term ${a}x + ${b}`);}
+    if(t===1){const a=rnd(2,7),b=rnd(1,15),x=rnd(2,12),c=a*x+b;
+      return num(`Das ${VF[a]} einer Zahl, vermehrt um ${b}, ergibt ${c}. Wie heißt die Zahl?`,x,"",rechnung(sortRows(a,b,0,c,x)));}
+    const b=rnd(3,15),x=rnd(b+2,40),c=x-b;
+    return mc(`Welche Gleichung passt?<br><b>„Eine Zahl, vermindert um ${b}, ergibt ${c}.“</b>`,"",`x − ${b} = ${c}`,[`${b} − x = ${c}`,`x + ${b} = ${c}`,`${b}x = ${c}`],`Vermindert um ${b} heißt − ${b}. Ergibt heißt =. So entsteht x − ${b} = ${c}`);}
+  if(lv===1){
+    if(t===0){const a=rnd(2,5),b=rnd(2,9);
+      return mc(`Welcher Term passt?<br><b>„das ${VF[a]} der Summe aus einer Zahl und ${b}“</b>`,"",`${a}(x + ${b})`,[`${a}x + ${b}`,`${a} + x + ${b}`,`${b}(x + ${a})`],`Erst die Summe x + ${b}, darum eine Klammer. Dann mal ${a}: ${a}(x + ${b})`);}
+    if(t===1){if(rnd(0,1)){const x=rnd(5,40),s=2*x+1;
+        return num(`Die Summe aus einer Zahl und ihrem Nachfolger ist ${s}. Wie heißt die Zahl?`,x,"",rechnung([["x + (x + 1)",`${s}`,"zusammenfassen"],["2x + 1",`${s}`,"| − 1"],["2x",`${s-1}`,"| : 2"],["x",`${x}`]]));}
+      const x=rnd(5,40),s=3*x+3;
+      return num(`Drei aufeinanderfolgende Zahlen ergeben zusammen ${s}. Wie heißt die kleinste Zahl?`,x,"",rechnung([["x + (x + 1) + (x + 2)",`${s}`,"zusammenfassen"],["3x + 3",`${s}`,"| − 3"],["3x",`${s-3}`,"| : 3"],["x",`${x}`]]));}
+    const a=rnd(3,7),b=rnd(1,a-1),x=rnd(2,12),d=(a-b)*x;
+    return num(`Das ${VF[a]} einer Zahl ist um ${d} größer als ${b===1?"die Zahl":"das "+VF[b]+" der Zahl"}. Wie heißt die Zahl?`,x,"",rechnung(sortRows(a,0,b,d,x)));}
+  if(t===0){const a=rnd(4,8),c=rnd(1,a-2),b=rnd(2,12),d=rnd(2,15);
+    return mc(`Welche Gleichung passt?<br><b>„Subtrahiert man vom ${VF[a].replace(/e$/,"en")} einer Zahl ${b}, erhält man ${c===1?"die Zahl":"das "+VF[c]+" der Zahl"}, vermehrt um ${d}.“</b>`,"",`${a}x − ${b} = ${c===1?"":c}x + ${d}`,[`${b} − ${a}x = ${c===1?"":c}x + ${d}`,`${a}x − ${b} = ${c===1?"":c}(x + ${d})`,`${a}(x − ${b}) = ${c===1?"":c}x + ${d}`],`Vom ${VF[a].replace(/e$/,"en")} subtrahiert man ${b}: ${a}x − ${b}. Rechts steht ${c===1?"":c}x + ${d}`);}
+  if(t===1){let a,c,b,d,x,n=0;do{a=rnd(4,8);c=rnd(1,a-1);x=rnd(2,12);b=rnd(1,15);d=(a-c)*x-b;n++;}while(d<1&&n<200);
+    return num(`Subtrahiert man vom ${VF[a].replace(/e$/,"en")} einer Zahl ${b}, erhält man ${c===1?"die Zahl":"das "+VF[c]+" der Zahl"}, vermehrt um ${d}. Wie heißt die Zahl?`,x,"",rechnung(sortRows(a,-b,c,d,x)));}
+  let k,x,b,d,n=0;do{k=rnd(2,4);x=rnd(4,15);b=rnd(1,5);d=(k-1)*x-k*b;n++;}while(d<1&&n<200);
+  return num(`Das ${VF[k]} der Differenz aus einer Zahl und ${b} ist so groß wie die Zahl, vermehrt um ${d}. Wie heißt die Zahl?`,x,"",rechnung([[`${k}(x − ${b})`,`x + ${d}`,"Klammer auflösen"],...sortRows(k,-k*b,1,d,x)]));}
+
+/* 5-2 Alltag – Typen: Preise · Alter · Tarife/x festlegen */
+const XWAHL=[["Mia kauft 4 Hefte und einen Stift für 1 €. Sie zahlt 7 €.","Preis eines Heftes in €",["Preis des Stiftes in €","Gesamtpreis in €","Anzahl der Hefte"]],
+  ["Ole ist 3 Jahre älter als seine Schwester. Zusammen sind sie 27 Jahre alt.","Alter der Schwester in Jahren",["Summe der beiden Alter","3 Jahre","Alter in 3 Jahren"]],
+  ["Ein Streamingabo kostet 9 € im Monat. Bisher hat Ben 63 € bezahlt. Wie viele Monate?","Anzahl der Monate",["Preis pro Monat in €","bezahlter Betrag in €","Preis pro Jahr in €"]],
+  ["Ein Rechteck ist 3 cm länger als breit. Sein Umfang ist 30 cm.","Breite in cm",["Umfang in cm","Flächeninhalt in cm²","3 cm"]]];
+function g5b(lv,i){const t=typ(i,3);
+  if(lv===0){
+    if(t===0){const n=rnd(3,6),p=pick([1.2,1.5,2,2.5,3,4]),e=pick([0.8,1.5,2,2.5]),T=rund(n*p+e),wer=pick(NAMEN),was=pick([["Brötchen","einen Kakao"],["Comics","Chips"],["Kugeln Eis","eine Waffel"],["Hefte","einen Block"]]);
+      return num(`${wer} kauft ${n} ${was[0]} und ${was[1]} für ${EU(e)}. ${wer} zahlt ${EU(T)}. Wie teuer ist ${was[0]==="Kugeln Eis"?"eine Kugel":was[0]==="Hefte"?"ein Heft":was[0]==="Comics"?"ein Comic":"ein Brötchen"}?`,p,"€",rechnung([[`${n}x + ${dez(e)}`,dez(T),`| − ${dez(e)}`],[`${n}x`,dez(rund(T-e)),`| : ${n}`],["x",dez(p)]]));}
+    if(t===1){const d=rnd(2,6),x=rnd(8,14),S=2*x+d,wer=pick(["Ole","Jonas","Lukas","Max"]);
+      return num(`${wer} ist ${d} Jahre älter als seine Schwester. Zusammen sind sie ${S} Jahre alt. Wie alt ist die Schwester?`,x,"Jahre",rechnung([[`x + x + ${d}`,`${S}`,"zusammenfassen"],...sortRows(2,d,0,S,x)]));}
+    const w=pick(XWAHL);
+    return mc(`${w[0]}<br>Was ist hier sinnvoll als x?`,"",w[1],w[2],`Gesucht ist ${w[1].replace(/ in .*$/,"")}. Das wird x – mit Einheit.`);}
+  if(lv===1){
+    if(t===0){const p1=rnd(1,3),p2=p1+rnd(1,3),x=rnd(3,12),g2=rnd(0,10),g1=g2+(p2-p1)*x,ort=pick(["Kletterhalle","Trampolinhalle","Schwimmbad","Fitnessstudio"]);
+      return num(`${ort}: Tarif A kostet ${g1} € im Jahr und ${p1} € pro Besuch. Tarif B kostet ${g2} € im Jahr und ${p2} € pro Besuch. Bei wie vielen Besuchen kosten beide gleich viel?`,x,"",rechnung(sortRows(p1,g1,p2,g2,x)));}
+    if(t===1){const [m,k]=pick([[3,2],[4,3],[5,4]]),j=m===5?rnd(2,4):rnd(2,6),x=j*(k-1);
+      return num(`Eine Mutter ist heute ${m}-mal so alt wie ihr Sohn. In ${j} Jahren ist sie nur noch ${k}-mal so alt wie er. Wie alt ist der Sohn heute?`,x,"Jahre",rechnung([[`${m}x + ${j}`,`${k}(x + ${j})`,"Klammer auflösen"],...sortRows(m,j,k,k*j,x)]));}
+    const [e,pa,diff]=pick([[1,0.15,0.05],[1.5,0.15,0.05],[2,0.1,0.1],[1.5,0.2,0.1],[1,0.2,0.05]]),pb=rund(pa+diff),x=rund(e/diff);
+    return num(`E-Scooter: Anbieter A kostet ${EU(e)} fürs Entsperren und ${EU(pa)} pro Minute. Anbieter B kostet ${EU(pb)} pro Minute ohne Entsperren. Bei wie vielen Minuten kosten beide gleich viel?`,x,"min",rechnung([[`${dez(pb)}x`,`${dez(e)} + ${dez(pa)}x`,`| − ${dez(pa)}x`],[`${dez(pb)}x − ${dez(pa)}x`,dez(e),"zusammenfassen"],[`${dez(diff)}x`,dez(e),`| : ${dez(diff)}`],["x",`${x}`]]));}
+  if(t===0){const x=rnd(18,28),diff=rnd(15,30),B=x*diff,u=pick([25,30,35,40]),p=u+diff;
+    return num(`Klassenfahrt: Der Bus kostet ${B} € für alle. Die Unterkunft kostet ${u} € pro Person. Jeder zahlt ${p} €. Bei wie vielen Schülern reicht das Geld genau?`,x,"",rechnung(sortRows(p,0,u,B,x)));}
+  if(t===1){const tg=rnd(4,12),ra=pick([50,100,150]),rb=pick([25,50,75]),a0=rnd(2,15)*100,b0=a0+(ra+rb)*tg;
+    return num(`Gaming: Spieler A hat ${a0} Coins und bekommt jeden Tag ${ra} dazu. Spieler B hat ${b0} Coins und gibt jeden Tag ${rb} aus. Nach wie vielen Tagen haben beide gleich viele Coins?`,tg,"Tage",rechnung(sortRows(ra,a0,-rb,b0,tg)));}
+  const k=rnd(3,7),j=rnd(1,3),x=rnd(j+4,14),d=(k-1)*(x-j);
+  return num(`Opa ist ${d} Jahre älter als Ben. Vor ${j} ${j===1?"Jahr":"Jahren"} war Opa ${k}-mal so alt wie Ben. Wie alt ist Ben heute?`,x,"Jahre",rechnung([[`x + ${d} − ${j}`,`${k}(x − ${j})`,"Klammer auflösen"],...sortRows(1,d-j,k,-k*j,x)]));}
+
+/* 5-3 Figuren – Typen je Stufe: Rechteck A/Dreieck A/Trapez · Rechteck u · Dreiecke */
+function g5c(lv,i){const t=typ(i,3);
+  if(lv===0){
+    if(t===0){const a=rnd(3,9),b=rnd(3,12),A=a*b;
+      return num(`Ein Rechteck hat den Flächeninhalt ${A} cm². Die Seite a ist ${a} cm lang. Wie lang ist b?`,b,"cm",rechnung([[`${a}b`,`${A}`,`| : ${a}`],["b",`${b}`]]));}
+    if(t===1){const a=rnd(4,15),b=rnd(2,12),u=2*(a+b);
+      return num(`Ein Rechteck hat den Umfang ${u} cm. Die Seite a ist ${a} cm lang. Wie lang ist b?`,b,"cm",rechnung([[`2 · (${a} + b)`,`${u}`,"Klammer auflösen"],[`${2*a} + 2b`,`${u}`,`| − ${2*a}`],["2b",`${u-2*a}`,"| : 2"],["b",`${b}`]]));}
+    if(rnd(0,1)){const s=rnd(3,15),u=3*s;return num(`Ein gleichseitiges Dreieck hat den Umfang ${u} cm. Wie lang ist eine Seite?`,s,"cm",rechnung([["3x",`${u}`,"| : 3"],["x",`${s}`]]));}
+    const g=rnd(4,12),s=rnd(Math.ceil(g/2)+1,15),u=g+2*s;
+    return num(`Ein gleichschenkliges Dreieck hat die Basis ${g} cm und den Umfang ${u} cm. Wie lang ist ein Schenkel?`,s,"cm",rechnung([[`${g} + 2x`,`${u}`,`| − ${g}`],["2x",`${u-g}`,"| : 2"],["x",`${s}`]]));}
+  if(lv===1){
+    if(t===0){const g=2*rnd(2,8),h=rnd(2,12),A=g*h/2;
+      return num(`Ein Dreieck hat den Flächeninhalt ${A} cm² und die Grundseite g = ${g} cm. Wie lang ist die Höhe h?`,h,"cm",rechnung([[`${fr(1,2)} · ${g} · h`,`${A}`,"zusammenfassen"],[`${g/2}h`,`${A}`,g/2===1?"":`| : ${g/2}`],["h",`${h}`]].filter(r=>!(r[0]==="1h"))));}
+    if(t===1){const d=rnd(2,9),x=rnd(3,15),u=2*(2*x+d);
+      return num(`Ein Rechteck ist ${d} cm länger als breit. Sein Umfang beträgt ${u} cm. Wie breit ist es?`,x,"cm",rechnung([[`2 · (x + ${d} + x)`,`${u}`,"zusammenfassen"],[`2 · (2x + ${d})`,`${u}`,"Klammer auflösen"],[`4x + ${2*d}`,`${u}`,`| − ${2*d}`],["4x",`${4*x}`,"| : 4"],["x",`${x}`]]));}
+    const k=rnd(2,4),x=rnd(2,12),u=2*(k*x+x);
+    return num(`Ein Rechteck ist ${k===2?"doppelt":k===3?"dreimal":"viermal"} so lang wie breit. Sein Umfang beträgt ${u} cm. Wie breit ist es?`,x,"cm",rechnung([[`2 · (${k}x + x)`,`${u}`,"zusammenfassen"],[`${2*(k+1)}x`,`${u}`,`| : ${2*(k+1)}`],["x",`${x}`]]));}
+  if(t===0){let a,c,h,n=0;do{a=rnd(6,16);c=rnd(2,a-2);n++;}while((a+c)%2&&n<50);h=rnd(2,10);const A=(a+c)/2*h;
+    return num(`Ein Trapez hat den Flächeninhalt ${A} cm². Die parallelen Seiten sind a = ${a} cm und c = ${c} cm lang. Wie groß ist die Höhe h?`,h,"cm",rechnung([[`${fr(1,2)} · (${a} + ${c}) · h`,`${A}`,"zusammenfassen"],[`${(a+c)/2}h`,`${A}`,`| : ${(a+c)/2}`],["h",`${h}`]]));}
+  if(t===1){const h=2*rnd(2,5),a=rnd(6,14),c=rnd(2,a-1),A=(a+c)*h/2,m=h/2;
+    return num(`Ein Trapez hat den Flächeninhalt ${A} cm², die Höhe h = ${h} cm und die Seite a = ${a} cm. Wie lang ist c?`,c,"cm",rechnung([[`${fr(1,2)} · (${a} + c) · ${h}`,`${A}`,"zusammenfassen"],[`${m} · (${a} + c)`,`${A}`,"Klammer auflösen"],[`${m*a} + ${m===1?"":m}c`,`${A}`,`| − ${m*a}`],[`${m===1?"":m}c`,`${A-m*a}`,m===1?"":`| : ${m}`],["c",`${c}`]]));}
+  const p=rnd(1,4),q=p+rnd(1,5),x=rnd(q+1,q+8),u=3*x+p+q;
+  return num(`In einem Dreieck ist b ${p} cm länger als a und c ${q} cm länger als a. Der Umfang beträgt ${u} cm. Wie lang ist a?`,x,"cm",rechnung([[`x + (x + ${p}) + (x + ${q})`,`${u}`,"zusammenfassen"],[`3x + ${p+q}`,`${u}`,`| − ${p+q}`],["3x",`${3*x}`,"| : 3"],["x",`${x}`]]));}
+
+/* ================= Master-Level (nach dem Endgegner, leicht über AE III) ================= */
+function gm1(){if(rnd(0,1)){const k=rnd(2,9),x=6*k,s=11*k;
+    return num(`Addiert man zu einer Zahl ihre Hälfte und ihr Drittel, erhält man ${s}. Wie heißt die Zahl?`,x,"",rechnung([[`x + ${fr("x",2)} + ${fr("x",3)}`,`${s}`,"| · 6"],["6x + 3x + 2x",`${6*s}`,"zusammenfassen"],["11x",`${6*s}`,"| : 11"],["x",`${x}`]]));}
+  const k=rnd(2,12),x=4*k,s=x+x/4-x/2;
+  return num(`Addiert man zu einer Zahl ihr Viertel und subtrahiert ihre Hälfte, erhält man ${s}. Wie heißt die Zahl?`,x,"",rechnung([[`x + ${fr("x",4)} − ${fr("x",2)}`,`${s}`,"| · 4"],["4x + x − 2x",`${4*s}`,"zusammenfassen"],["3x",`${4*s}`,"| : 3"],["x",`${x}`]]));}
+function gm2(){const x=rnd(30,50)*10,d=rnd(5,15)*10,T=4*x-3*d;
+  return num(`Ein E-Auto fährt mit einer Akkuladung x km. Ein zweites schafft ${d} km weniger, ein drittes doppelt so weit wie das zweite. Zusammen sind es ${T} km. Wie weit fährt das erste Auto?`,x,"km",rechnung([[`x + (x − ${d}) + 2(x − ${d})`,`${T}`,"Klammern auflösen"],[`x + x − ${d} + 2x − ${2*d}`,`${T}`,"zusammenfassen"],[`4x − ${3*d}`,`${T}`,`| + ${3*d}`],["4x",`${4*x}`,"| : 4"],["x",`${x}`]]));}
+function gm3(){if(rnd(0,1)){const k=rnd(2,3),x=rnd(10,30),tor=pick([2,3,4,5]),Z=2*(k*x+x)-tor;
+    return num(`Ein Bolzplatz ist ${k===2?"doppelt":"dreimal"} so lang wie breit. Er bekommt einen Zaun, nur ein ${tor} m breites Tor bleibt frei. Der Zaun ist ${Z} m lang. Wie breit ist der Platz?`,x,"m",rechnung([[`2 · (${k}x + x) − ${tor}`,`${Z}`,"zusammenfassen"],[`${2*(k+1)}x − ${tor}`,`${Z}`,`| + ${tor}`],[`${2*(k+1)}x`,`${Z+tor}`,`| : ${2*(k+1)}`],["x",`${x}`]]));}
+  const x=rnd(4,15),e=rnd(2,6),u=4*(x+e);
+  return num(`Wird jede Seite eines Quadrats um ${e} cm länger, beträgt der Umfang ${u} cm. Wie lang war die Seite vorher?`,x,"cm",rechnung([[`4(x + ${e})`,`${u}`,"| : 4"],[`x + ${e}`,`${u/4}`,`| − ${e}`],["x",`${x}`]]));}
+function gm4(){if(rnd(0,1)){const x=rnd(6,14),j=rnd(2,9),S=4*x+2*j;
+    return num(`Ein Vater ist heute dreimal so alt wie seine Tochter. In ${j} Jahren sind beide zusammen ${S} Jahre alt. Wie alt ist die Tochter heute?`,x,"Jahre",rechnung([[`(3x + ${j}) + (x + ${j})`,`${S}`,"zusammenfassen"],[`4x + ${2*j}`,`${S}`,`| − ${2*j}`],["4x",`${4*x}`,"| : 4"],["x",`${x}`]]));}
+  const j=rnd(2,6),x=2*j;
+  return num(`Eine Mutter ist heute dreimal so alt wie ihre Tochter. Vor ${j} Jahren war sie fünfmal so alt. Wie alt ist die Tochter heute?`,x,"Jahre",rechnung([[`3x − ${j}`,`5(x − ${j})`,"Klammer auflösen"],...sortRows(3,-j,5,-5*j,x)]));}
+function gm5(){const n=rnd(10,20),p1=pick([35,40,45]),p2=pick([20,25,30]),x=rnd(2,n-2),T=p1*x+p2*(n-x);
+  return num(`Konzert: Ein Sitzplatz kostet ${p1} €, ein Stehplatz ${p2} €. Eine Gruppe kauft ${n} Karten für zusammen ${T} €. Wie viele Sitzplätze sind es?`,x,"",rechnung([[`${p1}x + ${p2}(${n} − x)`,`${T}`,"Klammer auflösen"],[`${p1}x + ${p2*n} − ${p2}x`,`${T}`,"zusammenfassen"],[`${p1-p2}x + ${p2*n}`,`${T}`,`| − ${p2*n}`],[`${p1-p2}x`,`${T-p2*n}`,`| : ${p1-p2}`],["x",`${x}`]]));}
+
+const MASTER=[
+  {id:"m1",nr:"M1",name:"Brüche im Rätsel",gen:gm1,runde:5},
+  {id:"m2",nr:"M2",name:"Drei E-Autos",gen:gm2,runde:5},
+  {id:"m3",nr:"M3",name:"Zaun und Quadrat",gen:gm3,runde:5},
+  {id:"m4",nr:"M4",name:"Altersrätsel",gen:gm4,runde:5},
+  {id:"m5",nr:"M5",name:"Konzertkarten",gen:gm5,runde:5}];
+
 const masterSichtbar=()=>MASTER.length>0&&(S.lehrer||stars("m")>=3);
 const mfertig=id=>!!S.mcredit[id];
 function masterOffen(sp){if(S.lehrer)return true;if(stars("m")<3)return false;const i=MASTER.indexOf(sp);return MASTER.slice(0,i).every(t=>mfertig(t.id));}
